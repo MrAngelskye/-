@@ -16,6 +16,7 @@
   const recordMessage = byId("record-message");
   const recordResult = byId("record-result");
   const audio = byId("answer-audio");
+  const previousAudio = byId("previous-answer-audio");
   const download = byId("record-download");
   const recordings = new Map();
   const canRecord = Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
@@ -137,16 +138,35 @@
     }
   }
 
+  function setAudio(player, recording) {
+    if (recording && player.getAttribute("src") !== recording.url) player.src = recording.url;
+    if (!recording && player.hasAttribute("src")) {
+      player.removeAttribute("src");
+      player.load();
+    }
+  }
+
   function showRecording() {
-    const recording = recordings.get(scenario.id);
-    if (recording) {
-      if (audio.getAttribute("src") !== recording.url) audio.src = recording.url;
-      download.href = recording.url;
-      download.download = "stackphrase-" + scenario.id + "." + recording.extension;
-    } else {
-      audio.removeAttribute("src");
-      audio.load();
+    const {current, previous} = recordings.get(scenario.id) ?? {};
+    setAudio(audio, current);
+    setAudio(previousAudio, previous);
+    byId("previous-recording").hidden = !previous;
+    byId("record-clear").textContent = previous ? "Удалить обе записи" : "Удалить запись";
+    if (!current) {
       download.removeAttribute("href");
+      return;
+    }
+    const type = recording => recording.mode === "phrase" ? "тренировочная фраза" : "ответ на задание";
+    byId("record-label").textContent = `Текущая запись · ${type(current)}`;
+    download.href = current.url;
+    download.download = `stackphrase-${scenario.id}.${current.extension}`;
+    if (previous) {
+      byId("previous-record-label").textContent = `Предыдущая запись · ${type(previous)}`;
+      const focus = previous.nextStep
+        || (current.mode === "phrase" ? scenario.drill.tip : "Проверь, удалось ли яснее передать главное.");
+      byId("comparison-tip").textContent = previous.mode === current.mode
+        ? `Переслушай обе записи. ${focus}`
+        : "Здесь записаны разные задания. Для сравнения повтори текущую запись в том же режиме.";
     }
   }
 
@@ -166,7 +186,8 @@
     resetTimer();
     renderReview();
     showRecording();
-    speakingFeedback.select(item, recordings.get(item.id)?.blob);
+    const saved = recordings.get(item.id);
+    speakingFeedback.select(item, saved?.current, saved?.previous);
     updateRecordControls();
     recordMessage.textContent = canRecord ? defaultRecordMessage
       : window.isSecureContext
@@ -184,23 +205,21 @@
   }
 
   function storeRecording(session, blob) {
-    const previous = recordings.get(session.scenarioId);
-    if (blob) {
-      const mediaType = blob.type.split(";")[0];
-      const extension = {
-        "audio/mp4": "m4a",
-        "video/mp4": "m4a",
-        "audio/ogg": "ogg",
-        "audio/wav": "wav",
-        "audio/x-wav": "wav"
-      }[mediaType] || "webm";
-      recordings.set(session.scenarioId, {url: URL.createObjectURL(blob), extension, blob});
-    } else {
-      recordings.delete(session.scenarioId);
-    }
+    const saved = recordings.get(session.scenarioId);
+    const mediaType = blob.type.split(";")[0];
+    const extension = {
+      "audio/mp4": "m4a",
+      "video/mp4": "m4a",
+      "audio/ogg": "ogg",
+      "audio/wav": "wav",
+      "audio/x-wav": "wav"
+    }[mediaType] || "webm";
+    const current = {url: URL.createObjectURL(blob), extension, blob, mode: session.practiceMode};
+    const previous = saved?.current;
+    recordings.set(session.scenarioId, {current, previous});
     showRecording();
-    if (previous) URL.revokeObjectURL(previous.url);
-    speakingFeedback.setRecording(blob);
+    if (saved?.previous) URL.revokeObjectURL(saved.previous.url);
+    speakingFeedback.setRecording(current, previous);
   }
 
   function finishRecording(session, audioAvailable) {
@@ -230,17 +249,19 @@
         updateRecordControls();
       }
     }
-    if (stored && session.mode === "ai") {
+    if (stored && session.delivery === "ai") {
       speakingFeedback.analyzeRecording();
     }
   }
 
-  async function startRecording(mode, button) {
-    if (!canRecord || requesting || capture || (mode === "ai" && !speakingFeedback.available)) return;
+  async function startRecording(delivery, button) {
+    if (!canRecord || requesting || capture || (delivery === "ai" && !speakingFeedback.available)) return;
     const id = ++requestId;
+    const practiceMode = byId("practice-mode").value;
     if (document.activeElement === button) returnRecordFocus = button;
     requesting = true;
     audio.pause();
+    previousAudio.pause();
     window.speechSynthesis?.cancel();
     recordMessage.textContent = "Разреши доступ к микрофону в браузере.";
     updateRecordControls();
@@ -252,7 +273,7 @@
         return;
       }
       const recorder = new MediaRecorder(stream);
-      const session = {recorder, stream, scenarioId: scenario.id, mode, chunks: [], stopping: false};
+      const session = {recorder, stream, scenarioId: scenario.id, delivery, practiceMode, chunks: [], stopping: false};
       recorder.addEventListener("dataavailable", event => {
         if (event.data.size) session.chunks.push(event.data);
       });
@@ -262,7 +283,7 @@
       requesting = false;
       capture = session;
       session.limit = setTimeout(stopRecording, RECORDING_LIMIT);
-      recordMessage.textContent = mode === "ai"
+      recordMessage.textContent = delivery === "ai"
         ? "Говори по-английски. После остановки ответ появится в диалоге."
         : "Идёт запись. Максимальная длительность — 60 секунд.";
       updateRecordControls();
@@ -294,14 +315,15 @@
 
   function clearRecording() {
     if (requesting || capture) return;
-    const recording = recordings.get(scenario.id);
-    if (!recording) return;
+    const saved = recordings.get(scenario.id);
+    if (!saved) return;
     recordings.delete(scenario.id);
     showRecording();
     speakingFeedback.removeRecording();
-    URL.revokeObjectURL(recording.url);
+    URL.revokeObjectURL(saved.current.url);
+    if (saved.previous) URL.revokeObjectURL(saved.previous.url);
     updateRecordControls();
-    recordMessage.textContent = "Аудиозапись удалена.";
+    recordMessage.textContent = saved.previous ? "Обе аудиозаписи удалены." : "Аудиозапись удалена.";
   }
 
   for (const item of speakingScenarios) {
@@ -337,6 +359,8 @@
   recordStart.addEventListener("click", () => startRecording("audio", recordStart));
   recordStop.addEventListener("click", stopRecording);
   byId("record-clear").addEventListener("click", clearRecording);
+  audio.addEventListener("play", () => { previousAudio.pause(); window.speechSynthesis?.cancel(); });
+  previousAudio.addEventListener("play", () => { audio.pause(); window.speechSynthesis?.cancel(); });
   window.addEventListener("pagehide", () => {
     requestId += 1;
     requesting = false;
@@ -347,7 +371,10 @@
       if (session.recorder.state !== "inactive") session.recorder.stop();
       releaseCapture(session);
     }
-    for (const recording of recordings.values()) URL.revokeObjectURL(recording.url);
+    for (const saved of recordings.values()) {
+      URL.revokeObjectURL(saved.current.url);
+      if (saved.previous) URL.revokeObjectURL(saved.previous.url);
+    }
     recordings.clear();
     speakingFeedback.clear();
     resetTimer();

@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 520" class="is-paused" data-scene="coding" role="img" aria-labelledby="title desc">
+  <title id="title">Рабочий день</title>
+  <desc id="desc">Программист печатает код, поднимает чашку чая и возвращается к клавиатуре. Иллюстрация с полутоновыми тенями.</desc>
+  <defs>
+    <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="1.6" cy="1.6" r="1.1" fill="#8eb69b"/>
+    </pattern>
+    <pattern id="ink-dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
+      <circle cx="1.4" cy="1.4" r="1" fill="#0b2b26"/>
+    </pattern>
+    <pattern id="fine-dots" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r=".65" fill="#eae6d5"/>
+    </pattern>
+    <clipPath id="backdrop"><circle cx="320" cy="241" r="203"/></clipPath>
+    <clipPath id="shirt"><path d="M187 246Q211 235 234 254Q247 277 245 307L239 345 247 374Q209 387 170 375L174 318Q162 280 187 246Z"/></clipPath>
+    <style>
+      .steam { animation: steam 3.2s ease-in-out infinite; }
+      .steam.second { animation-delay: -1.6s; }
+      .code-line { transform-box: fill-box; transform-origin: left; animation: code-first 9s steps(12, end) infinite; }
+      .code-line.second { animation-name: code-second; }
+      .code-line.third { animation-name: code-third; }
+      .cursor { animation: cursor 1.2s steps(1, end) infinite; }
+      .eye { transform-box: fill-box; transform-origin: center; animation: blink 6.8s infinite; }
+      [data-phase="tea"] .code-line, [data-phase="tea"] .cursor { animation-play-state: paused; }
+      .is-paused * { animation-play-state: paused !important; }
+      @keyframes code-first { 0%, 4% { transform: scaleX(0); } 28%, 94% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+      @keyframes code-second { 0%, 28% { transform: scaleX(0); } 58%, 94% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+      @keyframes code-third { 0%, 58% { transform: scaleX(0); } 86%, 94% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+      @keyframes cursor { 0%, 55% { opacity: 1; } 56%, 100% { opacity: .2; } }
+      @keyframes steam { 0% { opacity: 0; transform: translateY(5px); } 35% { opacity: .65; } 100% { opacity: 0; transform: translateY(-13px); } }
+      @keyframes blink { 0%, 46%, 50%, 100% { transform: scaleY(1); } 48% { transform: scaleY(.1); } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+    </style>
+  </defs>
+
+  <!-- Точки остаются в пределах силуэтов, как краска на бумаге. -->
+  <circle cx="320" cy="241" r="203" fill="#143a32"/>
+  <g clip-path="url(#backdrop)">
+    <path d="M89 340 471 27 587 178 205 485Z" fill="url(#dots)" opacity=".45"/>
+    <circle cx="408" cy="151" r="95" fill="#1c463b"/>
+    <path d="M324 14V464M120 141H547" stroke="#8eb69b" stroke-opacity=".14"/>
+    <path d="M105 380Q350 261 524 365V469H105Z" fill="#0b2b26"/>
+  </g>
+  <path d="M120 227A203 203 0 0 1 446 80" fill="none" stroke="#8eb69b" stroke-opacity=".45"/>
+  <ellipse cx="323" cy="477" rx="225" ry="15" fill="url(#dots)" opacity=".35"/>
+
+  <!-- Монитор и рабочий стол. -->
+  <path d="M269 351 291 329H518L548 351Z" fill="#1d4036" stroke="#476b53" stroke-width="1.5"/>
+  <path d="M449 291 440 338H479" fill="none" stroke="#8eb69b" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M422 343H482" stroke="#eae6d5" stroke-width="4" stroke-linecap="round"/>
+  <rect x="360" y="169" width="170" height="131" rx="9" fill="#051f20" stroke="#8eb69b" stroke-width="2"/>
+  <rect x="370" y="179" width="150" height="108" rx="3" fill="#1a4137"/>
+  <path d="M370 197H520" stroke="#8eb69b" stroke-opacity=".3"/>
+  <g fill="#8eb69b"><circle cx="380" cy="188" r="2"/><circle cx="388" cy="188" r="2"/><circle cx="396" cy="188" r="2"/></g>
+  <g fill="none" stroke-linecap="round" stroke-width="4">
+    <path d="M382 210H408M390 237H410M382 264H398" stroke="#d6c99e"/>
+    <path class="code-line" d="M418 210H491" stroke="#daf1de"/>
+    <path class="code-line second" d="M391 224H469" stroke="#8eb69b"/>
+    <path class="code-line third" d="M421 237H498" stroke="#daf1de"/>
+    <path d="M391 250H437" stroke="#8eb69b"/>
+    <path class="cursor" d="M409 260V269" stroke="#d6c99e" stroke-width="2"/>
+  </g>
+  <path d="M388 290H518" stroke="url(#fine-dots)" stroke-width="7"/>
+
+  <!-- Стул, ноги и свободная рука лежат за столешницей. -->
+  <path d="M153 288Q130 288 133 314L140 381Q141 397 161 397H228" fill="#051f20" stroke="#235347" stroke-width="3"/>
+  <path d="M177 395V459M150 469 177 459 205 469" fill="none" stroke="#8eb69b" stroke-width="5" stroke-linecap="round"/>
+  <path d="M182 371 259 388 260 455" fill="none" stroke="#537a60" stroke-width="30" stroke-linejoin="round"/>
+  <path d="M204 373 282 384 286 455" fill="none" stroke="#8eb69b" stroke-width="34" stroke-linejoin="round"/>
+  <path d="M211 380 279 392 282 444" fill="none" stroke="url(#ink-dots)" stroke-width="20"/>
+  <path d="M251 451H274L288 464Q290 473 279 473H249Z" fill="#eae6d5"/>
+  <path d="M280 453H303L326 463Q332 475 318 475H279Z" fill="#eae6d5"/>
+  <path d="M251 469H285M280 471H325" stroke="#051f20" stroke-width="3"/>
+  <path id="far-upper-arm" d="M235 254 261 318" fill="none" stroke="#b6b699" stroke-width="19" stroke-linecap="round"/>
+  <path id="far-arm" d="M261 318 329 322" fill="none" stroke="#b6b699" stroke-width="13" stroke-linecap="round"/>
+  <path id="far-sleeve" d="M235 254 247 284" fill="none" stroke="#6e957c" stroke-width="29" stroke-linecap="round"/>
+
+  <path d="M187 246Q211 235 234 254Q247 277 245 307L239 345 247 374Q209 387 170 375L174 318Q162 280 187 246Z" fill="#8eb69b"/>
+  <g clip-path="url(#shirt)">
+    <path d="M170 248Q185 300 179 375H248L232 322 250 287Z" fill="url(#ink-dots)" opacity=".65"/>
+    <path d="M189 317 199 372M203 365 229 369" fill="none" stroke="#235347" stroke-width="1.8"/>
+  </g>
+  <path d="M224 218 245 218 243 245Q233 254 222 243Z" fill="#e5d9b6"/>
+  <path d="M223 243Q233 254 245 244" fill="none" stroke="#235347" stroke-width="3"/>
+
+  <!-- Голова в профиль: чашка поднимается к губам, а не просто исчезает. -->
+  <g id="developer-head">
+    <g transform="translate(43.2 37) scale(.82)">
+    <path d="M210 175Q224 145 253 160L266 178 267 198 282 208 272 214 269 232Q245 245 224 228L214 205Z" fill="#eae6d5"/>
+    <path d="M216 191 231 205 239 233 222 227 211 204Z" fill="url(#ink-dots)" opacity=".65"/>
+    <path d="M211 209Q191 201 194 176 187 162 201 153 211 132 232 145 250 137 264 151 274 159 265 180L244 176 230 194 226 213 217 218Z" fill="#051f20"/>
+    <path d="M199 167Q226 145 253 160" fill="none" stroke="url(#dots)" stroke-width="9"/>
+    <path d="M228 195Q215 182 213 197 211 208 224 211" fill="#e5d9b6" stroke="#0b2b26" stroke-width="1.5"/>
+    <path d="M250 193H270V204H250ZM250 196 227 191" fill="none" stroke="#0b2b26" stroke-width="2"/>
+    <circle class="eye" cx="260" cy="198" r="1.8" fill="#051f20"/>
+    <path d="M269 220H275" stroke="#0b2b26" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <path d="M276 348 292 328H340L357 348Z" fill="#8eb69b" stroke="#051f20" stroke-width="1.5"/>
+  <path d="M295 332H341M291 336H344M287 340H348M282 344H352" stroke="#235347" stroke-width="2" stroke-dasharray="4 3"/>
+  <path d="M306 344H327" stroke="#235347" stroke-width="2"/>
+  <rect id="far-key" x="338" y="331" width="5" height="3" rx=".7" fill="#eae6d5" opacity="0"/>
+  <rect id="near-key" x="324" y="342" width="5" height="3" rx=".7" fill="#eae6d5" opacity="0"/>
+  <path d="M269 353H548" stroke="#eae6d5" stroke-width="6" stroke-linecap="round"/>
+  <path d="M308 358 300 472M511 358 523 472" stroke="#8eb69b" stroke-width="5"/>
+  <path d="M319 359H499" stroke="url(#dots)" stroke-width="9"/>
+
+  <g id="far-hand" transform="translate(329 322)" fill="none" stroke="#b6b699" stroke-linecap="round">
+    <path d="M-4 0 3-1" stroke-width="9"/>
+    <path id="far-fingers" d="M1-2Q8-4 13 8M-2 1Q4 0 9 9" stroke-width="3.5"/>
+  </g>
+  <path id="near-upper-arm" d="M228 263 244 336" fill="none" stroke="#eae6d5" stroke-width="21" stroke-linecap="round"/>
+  <path id="near-arm" d="M244 336 315 333" fill="none" stroke="#eae6d5" stroke-width="14" stroke-linecap="round"/>
+  <path id="near-sleeve" d="M228 263 235 297" fill="none" stroke="#8eb69b" stroke-width="32" stroke-linecap="round"/>
+  <path id="near-sleeve-shade" d="M225 265 233 296" fill="none" stroke="url(#ink-dots)" stroke-width="24" stroke-linecap="round"/>
+  <g id="near-hand" transform="translate(315 333)" fill="none" stroke="#eae6d5" stroke-linecap="round">
+    <path d="M-4 0 3-1" stroke-width="10"/>
+    <path id="near-fingers" d="M1-2Q8-4 13 10M-2 1Q4 0 9 11" stroke-width="3.5"/>
+  </g>
+
+  <ellipse cx="373" cy="349" rx="20" ry="2.5" fill="#051f20" opacity=".4"/>
+  <g id="tea-cup" transform="translate(373 333) scale(.82)">
+    <path d="M-16-10C-37-17-35 14-16 9" fill="none" stroke="#d6c99e" stroke-width="5"/>
+    <path d="M-17-15H17L14 13Q0 22-14 13Z" fill="#d6c99e" stroke="#0b2b26" stroke-width="1.5"/>
+    <ellipse cy="-15" rx="17" ry="4" fill="#eae6d5"/>
+    <ellipse cy="-15" rx="12.5" ry="2.4" fill="#5b593b"/>
+    <path d="M6-10 5 12 13 10 15-10Z" fill="url(#ink-dots)" opacity=".65"/>
+    <path id="cup-grip" d="M-29-5Q-22-10-19-4M-29 1Q-22-4-19 2M-28 7Q-22 2-20 7" fill="none" stroke="#eae6d5" stroke-width="4" stroke-linecap="round" opacity="0"/>
+    <path class="steam" d="M-5-26C-19-37 6-42-5-55" fill="none" stroke="#daf1de" stroke-width="1.8" stroke-linecap="round"/>
+    <path class="steam second" d="M7-25C-4-36 18-39 8-49" fill="none" stroke="#daf1de" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+</svg>

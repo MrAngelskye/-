@@ -8,12 +8,20 @@
   <link rel="icon" type="image/svg+xml" href="assets/stackphrase.svg">
   <link rel="stylesheet" href="home.css">
   <script src="home.js" defer></script>
+  <script src="assets/account.js" defer></script>
+  <script src="assets/illustrations.js" defer></script>
+  <script src="assets/brand-motion.js" defer></script>
 </head>
 <body>
-  <div class="intro" aria-hidden="true">
-    <span class="intro-word" lang="en">StackPhrase</span>
-  </div>
 
+  <div class="home-intro" role="region" aria-label="Заставка StackPhrase" hidden>
+    <div class="home-intro__visual" aria-hidden="true">
+      <div class="home-intro__emblem">
+        <img src="assets/stackphrase.svg" width="128" height="128" alt="">
+      </div>
+      <p class="home-intro__name" lang="en">Stack<span>Phrase</span></p>
+    </div>
+  </div>
   <a class="skip-link" href="#content">К содержимому</a>
 
   <div class="page">
@@ -22,51 +30,474 @@
         <img src="assets/stackphrase.svg" alt="" width="32" height="32">
         StackPhrase
       </a>
-      <span class="edition">Английский для IT</span>
-      <a class="login-link" href="index_1.html">Ко входу</a>
-    </header>
-
-    <main class="hero" id="content">
-      <section class="welcome" aria-labelledby="page-title">
-        <p class="eyebrow">Твой английский</p>
-        <h1 id="page-title">Что сегодня<br><em>потренируем?</em></h1>
-        <p class="description">
-          Можно идти по учебнику, а можно выбрать отдельный навык.
-        </p>
-
-        <nav class="study-actions" aria-label="Выбор занятия">
-          <a class="action textbook-link" href="unit1_part_1.html">
-            Содержание учебника
-            <span aria-hidden="true">↗</span>
-          </a>
-
-          <details class="learning-menu">
-            <summary class="action learning-toggle">
-              Моё обучение
-              <span class="chevron" aria-hidden="true"></span>
-            </summary>
-
-            <ul class="learning-links">
-              <li><a href="Semi_education/vocabulary/vocabulary.html" lang="en">Vocabulary</a></li>
-              <li><a href="Semi_education/speaking/speaking.html" lang="en">Speaking</a></li>
-              <li><a href="Semi_education/listening/listening.html" lang="en">Listening</a></li>
-              <li><a href="Semi_education/writing/writing.html" lang="en">Writing</a></li>
-              <li><a href="Semi_education/reading/reading.html" lang="en">Reading</a></li>
-            </ul>
-          </details>
-        </nav>
-      </section>
-
-      <div class="cover" aria-hidden="true">
-        <span class="cover-label" lang="en">A little English, every day.</span>
-        <span class="cover-letter" lang="en">Aa</span>
-        <span class="cover-caption">Для слов, мыслей<br>и разговоров.</span>
+      <div class="account-actions">
+        <a class="login-link" id="account-link" href="index_1.html">Войти</a>
+        <span class="account-name" id="account-name" hidden></span>
+        <button class="logout-button" id="logout-button" type="button" hidden>Выйти</button>
       </div>
+    </header>
+    <p class="account-status" id="account-status" role="status" hidden></p>
+
+    <main id="content" tabindex="-1">
+      <div class="hero">
+        <section class="welcome" aria-labelledby="page-title">
+          <h1 id="page-title">Английский <span>для работы в IT</span></h1>
+          <p class="description">
+            Представься команде, объясни, как повторить баг, или оставь комментарий к правке.
+          </p>
+
+          <nav class="study-actions" aria-label="Выбор занятия">
+            <a class="action first-lesson" href="Semi_education/listening/listening.html?lesson=first-team-call#listening-lesson">
+              <span>Послушать «Первый созвон»</span>
+              <span class="first-lesson__level">A1</span>
+            </a>
+            <a class="action textbook-link" href="unit1_part_1.html">
+              Содержание учебника
+              <span aria-hidden="true">↗</span>
+            </a>
+
+            <details class="learning-menu">
+              <summary class="action learning-toggle">
+                Моё обучение
+                <span class="chevron" aria-hidden="true"></span>
+              </summary>
+
+              <ul class="learning-links">
+                <li>
+                  <a href="Semi_education/vocabulary/vocabulary.html" lang="en" data-skill="vocabulary">
+                    <span class="skill-label">Vocabulary
+                      <span class="skill-particles" aria-hidden="true">
+                        <i>a</i>
+                        <i>A</i>
+                        <i>b</i>
+                        <i>z</i>
+                      </span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="Semi_education/speaking/speaking.html" lang="en" data-skill="speaking">
+                    <span class="skill-label">Speaking
+                      <span class="skill-particles" aria-hidden="true">
+                        <i></i>
+                        <i></i>
+                        <i></i>
+                        <i></i>
+                      </span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="Semi_education/listening/listening.html" lang="en" data-skill="listening">
+                    <span class="skill-label">Listening
+                      <span class="skill-particles" aria-hidden="true">
+                        <i></i>
+                        <i></i>
+                        <i></i>
+                        <i></i>
+                      </span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="Semi_education/writing/writing.html" lang="en" data-skill="writing">
+                    <span class="skill-label">Writing
+                      <span class="skill-particles" aria-hidden="true">
+                        <i></i>
+                        <i></i>
+                        <i></i>
+                        <i></i>
+                      </span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="Semi_education/reading/reading.html" lang="en" data-skill="reading">
+                    <span class="skill-label">Reading
+                      <span class="skill-particles" aria-hidden="true">
+                        <i></i>
+                        <i></i>
+                        <i></i>
+                        <i></i>
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+            </details>
+          </nav>
+        </section>
+
+        <figure class="illustration hero-illustration" data-brand-media="home">
+          <div class="brand-media-fallback">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 520" id="coding-illustration" class="desk-scene is-paused" data-illustration data-scene="coding" role="img" aria-labelledby="desk-title" aria-describedby="desk-desc" focusable="false">
+            <title id="desk-title">Программист за рабочим столом</title>
+            <desc id="desk-desc">Он печатает код, делает глоток чая и возвращается к клавиатуре.</desc>
+            <defs>
+              <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse">
+                <circle cx="1.6" cy="1.6" r="1.1" fill="#8eb69b"/>
+              </pattern>
+              <pattern id="ink-dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
+                <circle cx="1.4" cy="1.4" r="1" fill="#0b2b26"/>
+              </pattern>
+              <pattern id="fine-dots" width="4" height="4" patternUnits="userSpaceOnUse">
+                <circle cx="1" cy="1" r=".65" fill="#eae6d5"/>
+              </pattern>
+              <clipPath id="backdrop"><circle cx="320" cy="241" r="203"/></clipPath>
+              <clipPath id="shirt"><path d="M187 246Q211 235 234 254Q247 277 245 307L239 345 247 374Q209 387 170 375L174 318Q162 280 187 246Z"/></clipPath>
+              <clipPath id="desk-code-first"><rect class="code-line" x="391" y="218" width="110" height="15"/></clipPath>
+              <clipPath id="desk-code-second"><rect class="code-line second" x="391" y="234" width="100" height="15"/></clipPath>
+              <clipPath id="desk-code-third"><rect class="code-line third" x="381" y="251" width="21" height="15"/></clipPath>
+              <style>
+                .steam { animation: steam 3.2s ease-in-out infinite; }
+                .steam.second { animation-delay: -1.6s; }
+                .code-line { transform-box: fill-box; transform-origin: left; animation: code-first 10.4s steps(12, end) infinite; }
+                .code-line.second { animation-name: code-second; }
+                .code-line.third { animation-name: code-third; }
+                .cursor { animation: cursor 1.2s steps(1, end) infinite; }
+                .eye { transform-box: fill-box; transform-origin: center; animation: blink 6.8s infinite; }
+                [data-phase="tea"] .code-line, [data-phase="tea"] .cursor { animation-play-state: paused; }
+                .is-paused * { animation-play-state: paused !important; }
+                @keyframes code-first { 0%, 4% { transform: scaleX(0); } 29%, 100% { transform: scaleX(1); } }
+                @keyframes code-second { 0%, 29% { transform: scaleX(0); } 58%, 100% { transform: scaleX(1); } }
+                @keyframes code-third { 0%, 58% { transform: scaleX(0); } 80%, 100% { transform: scaleX(1); } }
+                @keyframes cursor { 0%, 55% { opacity: 1; } 56%, 100% { opacity: .2; } }
+                @keyframes steam { 0% { opacity: 0; transform: translateY(5px); } 35% { opacity: .65; } 100% { opacity: 0; transform: translateY(-13px); } }
+                @keyframes blink { 0%, 46%, 50%, 100% { transform: scaleY(1); } 48% { transform: scaleY(.1); } }
+                @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+              </style>
+            </defs>
+          
+            <!-- Точки остаются в пределах силуэтов, как краска на бумаге. -->
+            <circle cx="320" cy="241" r="203" fill="#143a32"/>
+            <g clip-path="url(#backdrop)">
+              <path d="M89 340 471 27 587 178 205 485Z" fill="url(#dots)" opacity=".45"/>
+              <circle cx="408" cy="151" r="95" fill="#1c463b"/>
+              <path d="M324 14V464M120 141H547" stroke="#8eb69b" stroke-opacity=".14"/>
+              <path d="M105 380Q350 261 524 365V469H105Z" fill="#0b2b26"/>
+            </g>
+            <path d="M120 227A203 203 0 0 1 446 80" fill="none" stroke="#8eb69b" stroke-opacity=".45"/>
+            <ellipse cx="323" cy="477" rx="225" ry="15" fill="url(#dots)" opacity=".35"/>
+          
+            <!-- Монитор и рабочий стол. -->
+            <path d="M269 351 291 329H518L548 351Z" fill="#1d4036" stroke="#476b53" stroke-width="1.5"/>
+            <path d="M449 291 440 338H479" fill="none" stroke="#8eb69b" stroke-width="10" stroke-linejoin="round"/>
+            <path d="M422 343H482" stroke="#eae6d5" stroke-width="4" stroke-linecap="round"/>
+            <rect x="360" y="169" width="170" height="131" rx="9" fill="#051f20" stroke="#8eb69b" stroke-width="2"/>
+            <rect x="370" y="179" width="150" height="108" rx="3" fill="#1a4137"/>
+            <path d="M370 197H520" stroke="#8eb69b" stroke-opacity=".3"/>
+            <g fill="#8eb69b"><circle cx="380" cy="188" r="2"/><circle cx="388" cy="188" r="2"/><circle cx="396" cy="188" r="2"/></g>
+            <g font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="600">
+              <text x="382" y="213" fill="#d6c99e">const steps = [</text>
+              <text x="392" y="230" fill="#daf1de" clip-path="url(#desk-code-first)">"Pick a date",</text>
+              <text x="392" y="246" fill="#daf1de" clip-path="url(#desk-code-second)">"Press Save"</text>
+              <g clip-path="url(#desk-code-third)">
+                <text x="382" y="262" fill="#d6c99e">];</text>
+                <path class="cursor" d="M398 252V264" stroke="#d6c99e" stroke-width="1.4"/>
+              </g>
+            </g>
+            <path d="M388 290H518" stroke="url(#fine-dots)" stroke-width="7"/>
+          
+            <path d="M153 288Q130 288 133 314L140 381Q141 397 161 397H228" fill="#051f20" stroke="#235347" stroke-width="3"/>
+            <path d="M177 395V459M150 469 177 459 205 469" fill="none" stroke="#8eb69b" stroke-width="5" stroke-linecap="round"/>
+            <path d="M182 371 259 388 260 455" fill="none" stroke="#537a60" stroke-width="30" stroke-linejoin="round"/>
+            <path d="M204 373 282 384 286 455" fill="none" stroke="#8eb69b" stroke-width="34" stroke-linejoin="round"/>
+            <path d="M211 380 279 392 282 444" fill="none" stroke="url(#ink-dots)" stroke-width="20"/>
+            <path d="M251 451H274L288 464Q290 473 279 473H249Z" fill="#eae6d5"/>
+            <path d="M280 453H303L326 463Q332 475 318 475H279Z" fill="#eae6d5"/>
+            <path d="M251 469H285M280 471H325" stroke="#051f20" stroke-width="3"/>
+            <path id="far-upper-arm" d="M235 254 261 318" fill="none" stroke="#b6b699" stroke-width="19" stroke-linecap="round"/>
+            <path id="far-arm" d="M261 318 329 322" fill="none" stroke="#b6b699" stroke-width="13" stroke-linecap="round"/>
+            <path id="far-sleeve" d="M235 254 247 284" fill="none" stroke="#6e957c" stroke-width="29" stroke-linecap="round"/>
+          
+            <path d="M187 246Q211 235 234 254Q247 277 245 307L239 345 247 374Q209 387 170 375L174 318Q162 280 187 246Z" fill="#8eb69b"/>
+            <g clip-path="url(#shirt)">
+              <path d="M170 248Q185 300 179 375H248L232 322 250 287Z" fill="url(#ink-dots)" opacity=".65"/>
+              <path d="M189 317 199 372M203 365 229 369" fill="none" stroke="#235347" stroke-width="1.8"/>
+            </g>
+            <path d="M224 218 245 218 243 245Q233 254 222 243Z" fill="#e5d9b6"/>
+            <path d="M223 243Q233 254 245 244" fill="none" stroke="#235347" stroke-width="3"/>
+          
+            <!-- Голова в профиль: чашка поднимается к губам, а не просто исчезает. -->
+            <g id="developer-head">
+              <g transform="translate(43.2 37) scale(.82)">
+              <path d="M210 175Q224 145 253 160L266 178 267 198 282 208 272 214 269 232Q245 245 224 228L214 205Z" fill="#eae6d5"/>
+              <path d="M216 191 231 205 239 233 222 227 211 204Z" fill="url(#ink-dots)" opacity=".65"/>
+              <path d="M211 209Q191 201 194 176 187 162 201 153 211 132 232 145 250 137 264 151 274 159 265 180L244 176 230 194 226 213 217 218Z" fill="#051f20"/>
+              <path d="M199 167Q226 145 253 160" fill="none" stroke="url(#dots)" stroke-width="9"/>
+              <path d="M228 195Q215 182 213 197 211 208 224 211" fill="#e5d9b6" stroke="#0b2b26" stroke-width="1.5"/>
+              <path d="M250 193H270V204H250ZM250 196 227 191" fill="none" stroke="#0b2b26" stroke-width="2"/>
+              <circle class="eye" cx="260" cy="198" r="1.8" fill="#051f20"/>
+              <path d="M269 220H275" stroke="#0b2b26" stroke-width="1.5" stroke-linecap="round"/>
+              </g>
+            </g>
+          
+            <path d="M276 348 292 328H340L357 348Z" fill="#8eb69b" stroke="#051f20" stroke-width="1.5"/>
+            <path d="M295 332H341M291 336H344M287 340H348M282 344H352" stroke="#235347" stroke-width="2" stroke-dasharray="4 3"/>
+            <path d="M306 344H327" stroke="#235347" stroke-width="2"/>
+            <rect id="far-key" x="338" y="331" width="5" height="3" rx=".7" fill="#eae6d5" opacity="0"/>
+            <rect id="near-key" x="324" y="342" width="5" height="3" rx=".7" fill="#eae6d5" opacity="0"/>
+            <path d="M269 353H548" stroke="#eae6d5" stroke-width="6" stroke-linecap="round"/>
+            <path d="M308 358 300 472M511 358 523 472" stroke="#8eb69b" stroke-width="5"/>
+            <path d="M319 359H499" stroke="url(#dots)" stroke-width="9"/>
+          
+            <g id="far-hand" transform="translate(329 322)" fill="none" stroke="#b6b699" stroke-linecap="round">
+              <path d="M-4 0 3-1" stroke-width="9"/>
+              <path id="far-fingers" d="M1-2Q8-4 13 8M-2 1Q4 0 9 9" stroke-width="3.5"/>
+            </g>
+            <path id="near-upper-arm" d="M228 263 244 336" fill="none" stroke="#eae6d5" stroke-width="21" stroke-linecap="round"/>
+            <path id="near-arm" d="M244 336 315 333" fill="none" stroke="#eae6d5" stroke-width="14" stroke-linecap="round"/>
+            <path id="near-sleeve" d="M228 263 235 297" fill="none" stroke="#8eb69b" stroke-width="32" stroke-linecap="round"/>
+            <path id="near-sleeve-shade" d="M225 265 233 296" fill="none" stroke="url(#ink-dots)" stroke-width="24" stroke-linecap="round"/>
+            <g id="near-hand" transform="translate(315 333)" fill="none" stroke="#eae6d5" stroke-linecap="round">
+              <path d="M-4 0 3-1" stroke-width="10"/>
+              <path id="near-fingers" d="M1-2Q8-4 13 10M-2 1Q4 0 9 11" stroke-width="3.5"/>
+            </g>
+          
+            <ellipse cx="373" cy="349" rx="20" ry="2.5" fill="#051f20" opacity=".4"/>
+            <g id="tea-cup" transform="translate(373 333) scale(.82)">
+              <path d="M-16-10C-37-17-35 14-16 9" fill="none" stroke="#d6c99e" stroke-width="5"/>
+              <path d="M-17-15H17L14 13Q0 22-14 13Z" fill="#d6c99e" stroke="#0b2b26" stroke-width="1.5"/>
+              <ellipse cy="-15" rx="17" ry="4" fill="#eae6d5"/>
+              <ellipse cy="-15" rx="12.5" ry="2.4" fill="#5b593b"/>
+              <path d="M6-10 5 12 13 10 15-10Z" fill="url(#ink-dots)" opacity=".65"/>
+              <path id="cup-grip" d="M-29-5Q-22-10-19-4M-29 1Q-22-4-19 2M-28 7Q-22 2-20 7" fill="none" stroke="#eae6d5" stroke-width="4" stroke-linecap="round" opacity="0"/>
+              <path class="steam" d="M-5-26C-19-37 6-42-5-55" fill="none" stroke="#daf1de" stroke-width="1.8" stroke-linecap="round"/>
+              <path class="steam second" d="M7-25C-4-36 18-39 8-49" fill="none" stroke="#daf1de" stroke-width="1.4" stroke-linecap="round"/>
+            </g>
+          </svg>
+          </div>
+          <div class="brand-media-visual" hidden>
+            <img class="brand-media-poster" alt="Два бумажных листа образуют ромб на зелёном столе." width="1200" height="900">
+            <video class="brand-media-video" muted playsinline preload="none"
+                   aria-hidden="true" tabindex="-1" hidden></video>
+          </div>
+        </figure>
+      </div>
+
+      <section class="study-directory" aria-labelledby="practice-title">
+        <div class="practice-sheet">
+          <h2 id="practice-title">Практика <span>по навыкам</span></h2>
+          <ul class="study-directory__list">
+            <li>
+              <a href="Semi_education/vocabulary/vocabulary.html" data-skill="vocabulary">
+                <span class="skill-name skill-label" lang="en">Vocabulary
+                  <span class="skill-particles" aria-hidden="true">
+                    <i>a</i>
+                    <i>A</i>
+                    <i>b</i>
+                    <i>z</i>
+                  </span>
+                </span>
+                <span class="skill-summary">Сохраняй слова и повторяй их по карточкам.</span>
+                <span class="skill-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li>
+              <a href="Semi_education/speaking/speaking.html" data-skill="speaking">
+                <span class="skill-name skill-label" lang="en">Speaking
+                  <span class="skill-particles" aria-hidden="true">
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                  </span>
+                </span>
+                <span class="skill-summary">Объясни коллеге, как повторить баг.</span>
+                <span class="skill-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li>
+              <a href="Semi_education/listening/listening.html" data-skill="listening">
+                <span class="skill-name skill-label" lang="en">Listening
+                  <span class="skill-particles" aria-hidden="true">
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                  </span>
+                </span>
+                <span class="skill-summary">Разбери голосовое от коллеги перед первым созвоном.</span>
+                <span class="skill-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li>
+              <a href="Semi_education/writing/writing.html" data-skill="writing">
+                <span class="skill-name skill-label" lang="en">Writing
+                  <span class="skill-particles" aria-hidden="true">
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                  </span>
+                </span>
+                <span class="skill-summary">Напиши комментарий к правке в коде.</span>
+                <span class="skill-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li>
+              <a href="Semi_education/reading/reading.html" data-skill="reading">
+                <span class="skill-name skill-label" lang="en">Reading
+                  <span class="skill-particles" aria-hidden="true">
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                  </span>
+                </span>
+                <span class="skill-summary">Разбери сообщение команды или короткую историю.</span>
+                <span class="skill-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          </ul>
+
+          <aside class="field-note" aria-labelledby="field-note-title">
+            <h3 id="field-note-title">С чего начать · A1</h3>
+            <p class="note-phrase">Первый созвон</p>
+            <p class="note-meaning">Узнай, когда созвон и что сделать до него. Затем представься команде в чате.</p>
+            <ol class="starter-steps">
+              <li><a href="Semi_education/listening/listening.html?lesson=first-team-call#listening-lesson">Послушать сообщение</a></li>
+              <li><a href="Semi_education/writing/writing.html?task=work-intro#task-title">Представиться письменно</a></li>
+            </ol>
+          </aside>
+        </div>
+
+        <figure class="illustration couch-illustration">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" id="couch-illustration"
+               class="couch-scene is-paused" data-illustration="" role="img" aria-labelledby="couch-title" aria-describedby="couch-desc">
+            <title id="couch-title">Программист отдыхает на диване</title>
+            <desc id="couch-desc">Программист в очках лежит на подушке и листает экран телефона.</desc>
+            <defs>
+              <pattern id="couch-light-dots" width="6" height="6" patternUnits="userSpaceOnUse">
+                <circle cx="1.6" cy="1.6" r="1.1" fill="#8eb69b"/>
+              </pattern>
+              <pattern id="couch-ink-dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
+                <circle cx="1.4" cy="1.4" r=".95" fill="#051f20"/>
+              </pattern>
+              <clipPath id="couch-backdrop">
+                <path d="M79 231C71 118 177 47 308 42C456 22 619 80 686 227Z"/>
+              </clipPath>
+              <clipPath id="couch-screen">
+                <rect x="-9" y="-20" width="18" height="40" rx="2"/>
+              </clipPath>
+              <pattern id="couch-screen-rows" x="-9" y="-20" width="18" height="19" patternUnits="userSpaceOnUse">
+                <rect x="2.5" y="2" width="13" height="6" rx=".8" fill="#8eb69b"/>
+                <path d="M3 11H15M3 14H12" stroke="#daf1de" stroke-width="1.25" stroke-linecap="round"/>
+              </pattern>
+            </defs>
+
+            <!-- Полутоновый фон и торшер за диваном. -->
+            <path d="M79 231C71 118 177 47 308 42C456 22 619 80 686 227Z" fill="#183d33"/>
+            <g clip-path="url(#couch-backdrop)">
+              <circle cx="471" cy="79" r="119" fill="#1e493d"/>
+              <path d="M70 222 378 28 522 25 260 250Z" fill="url(#couch-light-dots)" opacity=".26"/>
+              <path d="M111 107H630M433 36V232" stroke="#8eb69b" stroke-opacity=".14"/>
+            </g>
+            <path d="M83 206C87 121 177 60 268 48" fill="none" stroke="#8eb69b" stroke-opacity=".42"/>
+            <path d="M654 105V272M636 274H673" fill="none" stroke="#8aa398" stroke-width="3" stroke-linecap="round"/>
+            <path d="M632 106 642 71H665L677 106Z" fill="#c2b28b" stroke="#051f20" stroke-width="1.5"/>
+            <path d="M648 73 643 105H632L642 71Z" fill="url(#couch-ink-dots)" opacity=".75"/>
+            <path d="M633 106H676" stroke="#eae6d5" stroke-width="1.6"/>
+
+            <ellipse cx="372" cy="283" rx="298" ry="15" fill="url(#couch-light-dots)" opacity=".36"/>
+            <path d="M111 263H128L126 282H116ZM605 262H623L618 282H608Z" fill="#8eb69b" stroke="#051f20" stroke-width="2"/>
+
+            <!-- Спинка, сиденье и подушка, на которую опирается затылок. -->
+            <path d="M106 205 110 144Q112 126 132 126H586Q609 126 612 146L622 206 605 241H121Z"
+                  fill="#285146" stroke="#051f20" stroke-width="2"/>
+            <path d="M121 140Q133 134 150 134H581Q596 134 602 141M369 132V205"
+                  fill="none" stroke="#719581" stroke-width="1.7" stroke-opacity=".62"/>
+            <path d="M117 155Q223 173 360 156V207H117ZM380 167Q537 172 609 147L617 206H380Z"
+                  fill="url(#couch-light-dots)" opacity=".26"/>
+            <path d="M110 232H629L622 268H116Z" fill="#133831" stroke="#051f20" stroke-width="2"/>
+            <path d="M122 248H619V265H122Z" fill="url(#couch-light-dots)" opacity=".28"/>
+            <path d="M126 212Q121 212 121 222V239H615V225Q615 213 602 213Z"
+                  fill="#416958" stroke="#173e34" stroke-width="2"/>
+            <path d="M136 234H602M368 226V238" fill="none" stroke="#a1bba3" stroke-width="1.6" stroke-opacity=".6"/>
+            <path d="M134 166Q133 158 145 155L177 148Q184 146 189 153L221 201Q225 213 213 216L155 221Q140 218 139 208Z"
+                  fill="#a9b99a" stroke="#153a31" stroke-width="2"/>
+            <path d="M140 168Q152 177 161 184L186 208 154 218Q142 214 139 203Z"
+                  fill="url(#couch-ink-dots)" opacity=".7"/>
+            <path d="M144 162 174 155M153 214 208 209" stroke="#eae6d5" stroke-width="1.5" opacity=".62"/>
+
+            <!-- Дальняя рука поддерживает телефон снизу. -->
+            <path d="M233 173 293 185 329 124" fill="none" stroke="#bdb89b" stroke-width="17"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M233 173 258 179" fill="none" stroke="#628873" stroke-width="28" stroke-linecap="round"/>
+            <path d="M191 166Q210 172 218 161L242 175 222 199Q213 190 195 181Z" fill="#d8cbae"/>
+
+            <path d="M366 201C407 192 447 198 478 203L582 208 589 228C540 235 493 234 459 229L374 232Z"
+                  fill="#375b50" stroke="#12352e" stroke-width="2"/>
+            <path d="M413 216Q458 216 481 220L583 221" fill="none" stroke="#658978" stroke-width="1.8"/>
+            <path d="M580 209 592 208Q600 207 604 198L614 198Q625 199 624 210L618 225Q610 231 585 226Z"
+                  fill="#c4c1a2" stroke="#173b33" stroke-width="1.6"/>
+
+            <g class="couch-breath couch-motion">
+              <path d="M222 164C242 157 264 161 287 172C320 186 344 196 378 196L389 228C369 233 357 236 325 231C282 225 243 210 218 198Q205 190 208 177Z"
+                    fill="#8eb69b" stroke="#173e34" stroke-width="2"/>
+              <path d="M216 178C247 196 277 215 324 219L376 220 378 232C341 234 294 228 255 214L218 197Z"
+                    fill="url(#couch-ink-dots)" opacity=".63"/>
+              <path d="M215 172Q222 182 237 183M316 212 353 221" fill="none" stroke="#376153" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <path d="M363 206C397 192 428 167 455 151Q472 139 489 150L573 201 563 222C530 220 504 203 475 182C439 208 414 226 382 232Q359 233 355 223Z"
+                  fill="#618774" stroke="#12352e" stroke-width="2"/>
+            <path d="M370 222C420 214 443 186 474 167Q509 193 568 210L563 221C523 214 496 197 475 182C441 208 412 228 382 232Z"
+                  fill="url(#couch-ink-dots)" opacity=".54"/>
+            <path d="M371 210Q390 219 402 209M475 155Q478 166 482 174L562 210"
+                  fill="none" stroke="#294f44" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M567 202Q577 199 581 193L590 186Q601 185 604 194L601 211Q594 221 564 221Z"
+                  fill="#eae6d5" stroke="#173b33" stroke-width="1.6"/>
+            <path d="M571 204 567 217M575 204 571 217" stroke="#668774" stroke-width="1.6"/>
+
+            <!-- Профиль повернут к свету экрана, очки и причёска как у героя на главной. -->
+            <g transform="translate(184 160) rotate(-28)">
+              <path d="M-25-21C-18-37 6-39 24-26Q32-21 31-8L39 1Q42 6 33 9L32 18Q29 31 13 31L-13 22 -24 8Z" fill="#eae6d5"/>
+              <path d="M-22-5Q-9 5-1 16L5 27-13 22-26 7Z" fill="url(#couch-ink-dots)" opacity=".72"/>
+              <path d="M-22 12Q-35 6-35-12L-39-19-32-25-36-30-25-32-24-38-13-36Q-4-45 7-40L19-35Q26-36 33-26L30-19Q20-20 11-25 1-22-4-14L-6-3-14 8Z" fill="#051f20"/>
+              <path d="M-32-26Q-2-47 23-28" fill="none" stroke="url(#couch-light-dots)" stroke-width="9"/>
+              <path d="M-6-3Q-17-15-21-3-25 9-12 10L-7 8" fill="#d8cbae" stroke="#173b33" stroke-width="1.5"/>
+              <path d="M13-10H32V2H13ZM13-6-8-10" fill="none" stroke="#051f20" stroke-width="2.1" stroke-linejoin="round"/>
+              <ellipse class="couch-eye couch-motion" cx="24" cy="-4" rx="2.2" ry="1.9" fill="#051f20"/>
+              <path d="M24 17Q28 18 32 16" fill="none" stroke="#37554b" stroke-width="1.35" stroke-linecap="round"/>
+            </g>
+
+            <!-- Передняя рука лежит на боку; указательный палец двигается по стеклу. -->
+            <path d="M238 179 283 214Q286 216 289 209L308 132" fill="none" stroke="#eae6d5" stroke-width="15"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M237 179 257 195" fill="none" stroke="#8eb69b" stroke-width="30" stroke-linecap="round"/>
+            <path d="M233 177 251 192" fill="none" stroke="url(#couch-ink-dots)" stroke-width="17" stroke-linecap="round" opacity=".55"/>
+            <path d="M299 135Q300 124 307 119L313 121 317 126 308 137Z" fill="#eae6d5"/>
+
+            <g transform="translate(322 99) rotate(-21)">
+              <path d="M-3 24Q3 27 10 24L14 15 14 7" fill="none" stroke="#bdb89b" stroke-width="6" stroke-linecap="round"/>
+              <rect x="-13" y="-25" width="26" height="50" rx="4.4" fill="#051f20" stroke="#a4c4ad" stroke-width="1.6"/>
+              <rect x="-9" y="-20" width="18" height="40" rx="2" fill="#2e5c4c"/>
+              <g clip-path="url(#couch-screen)">
+                <rect class="couch-feed couch-motion" x="-9" y="-20" width="18" height="86" fill="url(#couch-screen-rows)"/>
+              </g>
+              <path d="M-2 22H2" stroke="#8eb69b" stroke-width="1.2" stroke-linecap="round"/>
+              <path d="M11 15Q16 13 14 8" fill="none" stroke="#bdb89b" stroke-width="3.6" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(307 125)">
+              <path class="couch-swipe couch-motion" d="M0 0Q5-3 11-9" fill="none" stroke="#eae6d5" stroke-width="4.6" stroke-linecap="round"/>
+            </g>
+
+            <path d="M92 192Q98 187 117 187H132Q143 188 143 201V261Q142 270 131 270H104Q88 270 88 259V204Q88 196 92 192Z"
+                  fill="#375e50" stroke="#051f20" stroke-width="2"/>
+            <path d="M97 204Q116 198 140 203M98 216V255Q99 261 109 261H131"
+                  fill="none" stroke="#8eb69b" stroke-width="1.6" stroke-opacity=".68"/>
+            <path d="M613 201Q615 189 629 189H641Q654 190 654 203V256Q654 269 644 269H626Q612 269 612 256Z"
+                  fill="#375e50" stroke="#051f20" stroke-width="2"/>
+            <path d="M615 203Q635 199 651 204M639 218V257H626"
+                  fill="none" stroke="#8eb69b" stroke-width="1.6" stroke-opacity=".66"/>
+          </svg>
+        </figure>
+      </section>
     </main>
 
     <footer class="footer">
-      <span lang="en">StackPhrase</span>
-      <span>Учебник и практика - в одном месте.</span>
+      <span>Черновики и отметки о заданиях сохраняются в этом браузере.</span>
+      <a href="#content">К началу <span aria-hidden="true">↑</span></a>
     </footer>
   </div>
 </body>

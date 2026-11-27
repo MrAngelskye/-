@@ -3,30 +3,114 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b2b26">
   <title>Writing — StackPhrase</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/stackphrase.svg">
   <link rel="stylesheet" href="writing.css">
+  <link rel="stylesheet" href="../../assets/practice-navigation.css">
+  <script src="writing-tasks.js" defer></script>
+  <script src="writing.js" defer></script>
 </head>
 <body>
-  <div class="intro" aria-hidden="true">
-    <span class="intro-word" lang="en">Writing</span>
-  </div>
-
+  <a class="skip-link" href="#writing-editor">К черновику</a>
   <div class="page">
-    <header class="masthead">
+    <header class="masthead practice-header">
       <a class="brand" href="../../home.html" lang="en">
         <img src="../../assets/stackphrase.svg" alt="" width="32" height="32">
         StackPhrase
       </a>
+      <nav class="practice-nav" aria-label="Разделы практики">
+        <a href="../vocabulary/vocabulary.html" lang="en">Vocabulary</a>
+        <a href="../speaking/speaking.html" lang="en">Speaking</a>
+        <a href="../listening/listening.html" lang="en">Listening</a>
+        <a href="../writing/writing.html" aria-current="page" lang="en">Writing</a>
+        <a href="../reading/reading.html" lang="en">Reading</a>
+      </nav>
       <a class="back-link" href="../../home.html">← На главную</a>
     </header>
 
-    <main class="skill-heading">
-      <div>
-        <p class="eyebrow">Письменная практика</p>
-        <h1 lang="en">Writing<span>.</span></h1>
+    <main class="content">
+      <div class="skill-heading">
+        <div>
+          <h1 lang="en">Writing<span>.</span></h1>
+        </div>
+        <p class="description">Напиши сообщение команде, отчёт об ошибке или комментарий к коду.</p>
       </div>
-      <p class="description">Здесь будут задания, в которых можно попробовать писать по-английски.</p>
+
+      <div id="writing-workspace" hidden>
+        <nav class="task-navigation" aria-label="Задания Writing">
+          <div id="writing-tasks"></div>
+        </nav>
+
+        <div class="writing-layout">
+          <section class="writing-brief" aria-labelledby="task-title">
+            <p id="task-level" class="eyebrow"></p>
+            <h2 id="task-title" lang="en"></h2>
+            <p id="task-prompt" class="task-prompt" lang="en"></p>
+            <p id="task-guide" class="brief-note" hidden></p>
+
+            <h3>Самопроверка</h3>
+            <p class="brief-note">Отметь пункты, которые уже есть в твоём тексте.</p>
+            <div id="writing-goals" class="writing-goals"></div>
+            <button id="self-check-writing" class="text-button" type="button" disabled>Сверить черновик</button>
+            <p id="self-check-note" class="small-note" role="status"></p>
+
+            <details id="phrase-aid" class="writing-aid">
+              <summary>Опорные фразы</summary>
+              <ul id="writing-phrases" lang="en"></ul>
+            </details>
+            <details id="sample-aid" class="writing-aid">
+              <summary>Пример ответа</summary>
+              <p id="writing-example" lang="en"></p>
+              <p class="brief-note">Это один из вариантов. Сохрани в своём ответе собственные мысли.</p>
+            </details>
+            <p id="sample-note" class="brief-note" hidden>Пример откроется после самопроверки или разбора черновика.</p>
+          </section>
+
+          <div class="writing-column">
+            <section class="editor-sheet" aria-labelledby="editor-title">
+              <div class="editor-heading">
+                <label id="editor-title" for="writing-editor">Твой черновик</label>
+                <p id="word-count" class="word-count">0 слов</p>
+              </div>
+              <textarea id="writing-editor" lang="en" rows="12" maxlength="4000" spellcheck="true" aria-describedby="word-guidance draft-status" placeholder="Start with one sentence…"></textarea>
+              <div class="editor-footer">
+                <p id="word-guidance"></p>
+                <p id="character-count">0 / 4000</p>
+              </div>
+            </section>
+            <p id="draft-status" class="draft-status" role="status"></p>
+
+            <div class="writing-actions">
+              <button id="check-writing" type="button" disabled>Получить разбор</button>
+              <button id="cancel-writing" class="text-button" type="button" hidden>Отменить</button>
+              <span id="review-time" class="review-time" aria-hidden="true" hidden></span>
+            </div>
+            <p id="writing-connection" class="small-note" role="status"></p>
+            <p class="small-note privacy-note">При проверке текст и условие задания отправляются в Google Gemini. Черновик и последний разбор сохраняются в этом браузере.</p>
+            <p id="writing-status" class="writing-status" role="status"></p>
+
+            <section id="writing-feedback" class="writing-feedback" aria-labelledby="feedback-title" hidden>
+              <h2 id="feedback-title" tabindex="-1">Обратная связь</h2>
+              <p id="feedback-version" class="small-note"></p>
+              <details id="checked-draft" class="writing-aid" hidden>
+                <summary>Показать проверенную версию</summary>
+                <blockquote id="checked-draft-text" class="checked-draft-text" lang="en"></blockquote>
+              </details>
+              <p id="writing-summary" class="feedback-summary"></p>
+              <p id="writing-task-feedback"></p>
+              <ul id="writing-goal-feedback" class="goal-feedback"></ul>
+              <ol id="writing-corrections" class="writing-corrections"></ol>
+              <p id="writing-no-corrections" class="small-note" hidden>Важных ошибок в формулировках не выделено.</p>
+              <div class="next-attempt">
+                <h3>Следующая правка</h3>
+                <p id="writing-next-step"></p>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+      <noscript><p>Включи JavaScript, чтобы выбрать задание и сохранить черновик.</p></noscript>
     </main>
   </div>
 </body>

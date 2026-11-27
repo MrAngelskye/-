@@ -5,11 +5,11 @@
   --background: #0b2b26;
   --panel: #102f2a;
   --surface: #163832;
-  --line: #235347;
-  --sage: #8eb69b;
+  --line: #366153;
+  --sage: #a4c4ad;
   --mint: #daf1de;
   --accent: #e4c78e;
-  --paper: #e7f0dd;
+  --paper: #f0eee1;
 }
 
 * {
@@ -45,7 +45,7 @@ summary:focus-visible,
 }
 
 .page {
-  width: min(1100px, calc(100% - 48px));
+  width: min(1160px, calc(100% - 48px));
   margin-inline: auto;
 }
 
@@ -70,7 +70,14 @@ summary:focus-visible,
   width: 1em;
   height: 1em;
   flex: none;
+  transform-origin: 50% 70%;
+  transition: transform 180ms ease;
 }
+
+.brand:hover { text-decoration: none; }
+.brand:hover img,
+.brand:focus-visible img { transform: translateY(-2px) rotate(-5deg); }
+
 
 .content {
   padding-bottom: 72px;
@@ -100,15 +107,14 @@ summary:focus-visible,
 
 h1 {
   margin: 0;
-  font: 400 clamp(2.75rem, 8.5vw, 6.25rem)/1.06 var(--serif);
+  color: var(--paper);
+  font: 400 clamp(2.9rem, 7vw, 5.25rem)/1.03 var(--serif);
   letter-spacing: -0.045em;
 }
 
 .description {
   max-width: 44ch;
   margin: 0;
-  padding-inline-start: clamp(14px, 2vw, 26px);
-  border-inline-start: 1px solid var(--accent);
   color: var(--sage);
   font-size: 1.0625rem;
   line-height: 1.6;
@@ -121,33 +127,43 @@ h1 span {
 .speaking-heading {
   display: grid;
   grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
-  align-items: center;
+  align-items: end;
   gap: clamp(24px, 4vw, 56px);
-  padding-block: clamp(32px, 6vw, 72px);
+  padding-block: clamp(30px, 4.5vw, 54px);
   border-bottom: 1px solid var(--line);
 }
 
 /* Список сценариев и задание */
 .speaking-layout {
   display: grid;
-  grid-template-columns: minmax(200px, 1fr) minmax(0, 2.8fr);
+  grid-template-columns: minmax(210px, 1fr) minmax(0, 2.618fr);
   align-items: start;
-  gap: clamp(20px, 4vw, 44px);
-  margin-top: clamp(24px, 5vw, 48px);
+  gap: clamp(24px, 4.4vw, 58px);
+  margin-top: clamp(24px, 4vw, 46px);
 }
 
-.scenario-menu h2,
+.scenario-menu h2 {
+  margin: 0 0 14px;
+  color: var(--sage);
+  font: 600 1rem/1.55 var(--sans);
+}
+
 .answer-panel h2 {
   margin: 0 0 16px;
   font: normal 27px/1.15 var(--serif);
 }
 
-#scenario-list, .practice-column, .review-items {
+.scenario-menu { min-width: 0; }
+
+#scenario-list { display: grid; border-top: 1px solid var(--line); }
+
+.practice-column, .review-items {
   display: grid;
   gap: 12px;
 }
 
 .speaking-layout button, .secondary {
+  min-height: 44px;
   padding: 10px 14px;
   border: 1px solid transparent;
   border-radius: 3px;
@@ -162,19 +178,25 @@ h1 span {
 .speaking-layout button:not(:disabled):hover { border-color: var(--accent); }
 
 #scenario-list button {
-  display: flex;
+  display: grid;
+  grid-template-columns: 2.1rem minmax(0, 1fr);
   align-items: baseline;
   gap: 10px;
-  padding: 14px 12px;
-  border-color: var(--line);
+  min-height: 51px;
+  padding: 13px 11px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
   color: var(--mint);
-  background: var(--surface);
+  background: transparent;
   text-align: left;
 }
 
-#scenario-list button[aria-pressed="true"] { border-color: var(--accent); }
-#scenario-list button span { color: var(--accent); }
-#scenario-list button strong { font-weight: 600; }
+#scenario-list button:hover, #scenario-list button[aria-pressed="true"] { background: var(--surface); }
+#scenario-list button[aria-pressed="true"] { box-shadow: inset 2px 0 var(--accent); }
+#scenario-list button span { color: var(--sage); }
+#scenario-list button[aria-pressed="true"] span { color: var(--accent); }
+#scenario-list button strong { font-weight: 500; }
 
 .scenario,
 .answer-panel {
@@ -184,7 +206,7 @@ h1 span {
 }
 
 .scenario {
-  border-top: 4px solid var(--accent);
+  border-top: 2px solid var(--accent);
   color: var(--night);
   background: var(--paper);
 }
@@ -195,7 +217,7 @@ h1 span {
 
 .scenario h2 {
   margin: 0;
-  font: 400 clamp(1.875rem, 5vw, 3rem)/1.1 var(--serif);
+  font: 400 clamp(1.875rem, 4vw, 2.5rem)/1.15 var(--serif);
 }
 
 .scenario h3 {
@@ -222,8 +244,10 @@ h1 span {
 
 /* Запись и разбор ответа */
 .answer-panel {
-  border: 1px solid var(--line);
-  background: var(--panel);
+  padding-inline: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
 }
 
 .practice-timer,
@@ -265,6 +289,9 @@ h1 span {
 .record-actions { margin-top: 18px; }
 .record-result { margin-top: 14px; }
 .record-result audio { width: min(100%, 360px); }
+.record-label { flex-basis: 100%; margin: 0; color: var(--mint); font-weight: 600; }
+.record-comparison { flex-basis: 100%; margin-top: 7px; padding-top: 13px; border-top: 1px solid var(--line); }
+.record-comparison audio { display: block; margin-top: 8px; }
 .review-items label { display: flex; align-items: baseline; gap: 10px; line-height: 1.45; cursor: pointer; }
 .review-items input { flex: none; margin: 0; accent-color: var(--sage); }
 .example { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -317,6 +344,8 @@ h1 span {
 .dialogue-heading h2 { margin-bottom: 0; }
 .dialogue-heading .eyebrow { font-size: 0.75rem; }
 #ai-connection:empty, #analysis-status:empty { display: none; }
+.chat-jump { display: inline-block; padding-block: 6px; color: var(--sage); text-decoration: underline; text-underline-offset: 4px; }
+.screen-reader-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .chat-log {
   max-height: 620px;
@@ -329,8 +358,7 @@ h1 span {
 }
 
 .chat-welcome {
-  padding-block: 18px 26px;
-  border-block: 1px solid var(--line);
+  padding-block: 8px 16px;
 }
 
 .chat-welcome p:first-child {
@@ -357,7 +385,8 @@ h1 span {
 .chat-correction span { color: var(--accent); }
 .chat-correction strong { font-weight: 600; }
 .chat-note { color: var(--sage); }
-.chat-next { padding-top: 10px; }
+.chat-next { padding-inline-start: 12px; border-inline-start: 2px solid var(--accent); }
+.chat-details summary { padding-block: 7px; color: var(--sage); cursor: pointer; }
 
 .chat-message blockquote {
   margin: 20px 0;
@@ -368,6 +397,7 @@ h1 span {
 
 .speaking-layout .chat-answer button,
 .speaking-layout .chat-edit {
+  min-height: 32px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -400,72 +430,18 @@ h1 span {
   .page { width: calc(100% - 32px); }
   .masthead { min-height: 65px; }
   .speaking-heading, .speaking-layout { grid-template-columns: minmax(0, 1fr); }
+  .speaking-heading { gap: 16px; }
 }
 
-/* Раскрытие обложки при открытии раздела. */
-.intro {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  animation: finish-intro 1.2s steps(1, end) forwards;
-}
+/* Содержимое появляется без перекрытия страницы. */
+.intro { display: none; }
 
-.intro::before,
-.intro::after {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50%;
-  content: "";
-  background: var(--night);
-}
 
-.intro::before {
-  left: 0;
-  animation: open-left 850ms 250ms cubic-bezier(.76, 0, .24, 1) both;
-}
-
-.intro::after {
-  right: 0;
-  animation: open-right 850ms 250ms cubic-bezier(.76, 0, .24, 1) both;
-}
-
-.intro-word {
-  z-index: 1;
-  font: italic clamp(2.625rem, 8.4vw, 7.5rem)/1 var(--serif);
-  animation: fade-title 350ms 100ms both;
-}
-
-.content {
-  animation: appear 800ms 400ms both;
-}
-
-@keyframes open-left {
-  to { transform: translateX(-100%); }
-}
-
-@keyframes open-right {
-  to { transform: translateX(100%); }
-}
-
-@keyframes fade-title {
-  to { opacity: 0; transform: translateY(-12px); }
-}
-
-@keyframes finish-intro {
-  to { visibility: hidden; }
-}
-
-@keyframes appear {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 
 @media (prefers-reduced-motion: reduce) {
+  .brand img { animation: none; transition: none; }
+  .brand:hover img, .brand:focus-visible img { transform: none; }
+
   .intro { display: none; }
   .content { animation: none; }
 }

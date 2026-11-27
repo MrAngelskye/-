@@ -1,10 +1,12 @@
 import {createServer} from "node:http";
 import {readFile, realpath} from "node:fs/promises";
-import {extname, resolve, sep} from "node:path";
+import {extname, resolve, relative, sep} from "node:path";
 import {fileURLToPath} from "node:url";
 import {loadEnvFile} from "node:process";
 import scenarios from "./Semi_education/speaking/speaking-scenarios.js";
 import {analyzeSpeaking, chatSpeaking, AUDIO_BYTES_LIMIT, AUDIO_SECONDS_LIMIT, SpeakingError, validateWave} from "./speaking-ai.mjs";
+import {reviewWriting, writingInput} from "./Semi_education/writing/writing-review.mjs";
+import {createAuthHandler} from "./auth-server.mjs";
 
 const root = await realpath(fileURLToPath(new URL(".", import.meta.url)));
 try {
@@ -21,6 +23,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Про
 if (!/^[a-z0-9._-]+$/i.test(model)) throw new Error("Проверь имя GEMINI_MODEL.");
 if (!/^[a-z0-9._-]+$/i.test(transcriptionModel)) throw new Error("Проверь имя GEMINI_TRANSCRIPTION_MODEL.");
 const configured = Boolean(key && /^[\x21-\x7e]+$/.test(key));
+const auth = await createAuthHandler(process.env.AUTH_DB_PATH || resolve(root, ".data/auth.sqlite"));
 const allowedHosts = new Set(["127.0.0.1:" + port, "localhost:" + port]);
 const requestTimes = [];
 let analyzing = false;
@@ -33,8 +36,36 @@ const types = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
-  ".woff2": "font/woff2"
+  ".woff2": "font/woff2",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm"
 };
+
+function sendMedia(request, response, headers, body) {
+  const total = body.length;
+  const audioHeaders = {...headers, "Accept-Ranges": "bytes"};
+  const range = request.headers["if-range"] ? "" : request.headers.range;
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(range || "");
+  if (!match || (!match[1] && !match[2])) {
+    response.writeHead(200, {...audioHeaders, "Content-Length": total});
+    return response.end(body);
+  }
+
+  // Поддерживаем один диапазон для загрузки метаданных и перемотки записи.
+  const start = match[1] ? Number(match[1]) : Math.max(0, total - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), total - 1) : total - 1;
+  if (start > end) {
+    response.writeHead(416, {...audioHeaders, "Content-Range": `bytes */${total}`});
+    return response.end();
+  }
+
+  response.writeHead(206, {
+    ...audioHeaders,
+    "Content-Range": `bytes ${start}-${end}/${total}`,
+    "Content-Length": end - start + 1
+  });
+  return response.end(body.subarray(start, end + 1));
+}
 
 function json(response, status, value) {
   response.writeHead(status, {
@@ -84,7 +115,7 @@ function context(scenarioId, mode) {
 
 async function analyze(request, response, origin, source) {
   if (request.method !== "POST" || request.headers.origin !== origin) {
-    throw new SpeakingError(403, "Открой Speaking через сервер проекта.");
+    throw new SpeakingError(403, "Открой страницу через сервер проекта.");
   }
   if (!configured) throw new SpeakingError(503, "Gemini пока не подключён. Добавь ключ API в настройки сервера.");
   if (analyzing) throw new SpeakingError(409, "Другой ответ ещё разбирается. Дождись результата.");
@@ -104,6 +135,16 @@ async function analyze(request, response, origin, source) {
       input = context(request.headers["x-speaking-scenario"], request.headers["x-speaking-mode"]);
       input.audio = await readBody(request, AUDIO_BYTES_LIMIT);
       validateWave(input.audio);
+    } else if (source === "writing") {
+      if (contentType !== "application/json") throw new SpeakingError(415, "Не удалось прочитать текст ответа.");
+      let body;
+      try {
+        body = JSON.parse((await readBody(request, 24 * 1024)).toString("utf8"));
+      } catch (error) {
+        if (error instanceof SpeakingError) throw error;
+        throw new SpeakingError(400, "Не удалось прочитать текст ответа.");
+      }
+      input = writingInput(body);
     } else {
       if (contentType !== "application/json") throw new SpeakingError(415, "Не удалось прочитать текст ответа.");
       let body;
@@ -136,6 +177,11 @@ async function analyze(request, response, origin, source) {
     }
     if (controller.signal.aborted) return;
     requestTimes.push(Date.now());
+    if (source === "writing") {
+      const result = await reviewWriting({...input, key, model, signal: controller.signal});
+      if (!controller.signal.aborted) json(response, 200, result);
+      return;
+    }
     if (source === "chat") {
       const result = await chatSpeaking({...input, key, model, signal: controller.signal});
       if (!controller.signal.aborted) json(response, 200, result);
@@ -169,6 +215,7 @@ const server = createServer({maxHeaderSize: 16 * 1024, requestTimeout: 30000}, a
     const origin = "http://" + requestHost;
     const url = new URL(request.url, origin);
     if (url.origin !== origin) return response.writeHead(403).end();
+    if (await auth.handle(request, response, url, origin)) return;
 
     if (url.pathname === "/speaking-api/status" && request.method === "GET") {
       return json(response, 200, {configured, provider: "Gemini", maxSeconds: AUDIO_SECONDS_LIMIT});
@@ -176,26 +223,33 @@ const server = createServer({maxHeaderSize: 16 * 1024, requestTimeout: 30000}, a
     if (url.pathname === "/speaking-api/analyze") return await analyze(request, response, origin, "audio");
     if (url.pathname === "/speaking-api/review") return await analyze(request, response, origin, "text");
     if (url.pathname === "/speaking-api/chat") return await analyze(request, response, origin, "chat");
+    if (url.pathname === "/writing-api/review") return await analyze(request, response, origin, "writing");
     if (url.pathname.startsWith("/speaking-api")) return json(response, 404, {error: "Такой способ разбора больше не используется."});
+    if (url.pathname.startsWith("/writing-api")) return json(response, 404, {error: "Такой способ проверки не существует."});
     if (request.method !== "GET") return response.writeHead(405).end();
 
     const path = url.pathname === "/" ? "/home.html" : decodeURIComponent(url.pathname);
-    const contentType = types[extname(path).toLowerCase()];
+    const listeningAudio = /^\/Semi_education\/listening\/audio\/[a-z0-9-]+\.wav$/.test(path);
+    const contentType = listeningAudio ? "audio/wav" : types[extname(path).toLowerCase()];
     if (!contentType || !/^\/[a-z0-9_./ -]+$/i.test(path) || path.split("/").some(part => part.startsWith("."))) {
       return response.writeHead(404).end();
     }
     const file = await realpath(resolve(root, "." + path));
-    if (!file.startsWith(root + sep)) return response.writeHead(404).end();
+    if (!file.startsWith(root + sep) || relative(root, file).split(sep).some(part => part.startsWith("."))) {
+      return response.writeHead(404).end();
+    }
     const body = await readFile(file);
-    response.writeHead(200, {
+    const headers = {
       "Content-Type": contentType,
       "Cache-Control": "no-cache",
       "X-Content-Type-Options": "nosniff"
-    });
+    };
+    if (listeningAudio || [".mp4", ".webm"].includes(extname(path).toLowerCase())) return sendMedia(request, response, headers, body);
+    response.writeHead(200, headers);
     response.end(body);
   } catch (error) {
     if (response.destroyed || response.writableEnded) return;
-    if (request.url?.startsWith("/speaking-api")) {
+    if (request.url?.startsWith("/speaking-api") || request.url?.startsWith("/writing-api")) {
       const status = error instanceof SpeakingError ? error.status : 502;
       const message = error instanceof SpeakingError ? error.message : "Не удалось завершить разбор. Попробуй ещё раз.";
       if (response.headersSent) {
@@ -209,6 +263,8 @@ const server = createServer({maxHeaderSize: 16 * 1024, requestTimeout: 30000}, a
 });
 
 server.listen(port, "127.0.0.1", () => {
+  console.log("StackPhrase: http://127.0.0.1:" + port + "/home.html");
   console.log("Speaking: http://127.0.0.1:" + port + "/Semi_education/speaking/speaking.html");
   console.log(configured ? "Gemini подключён. Модель: " + model : "Для разбора Gemini добавь GEMINI_API_KEY в .env рядом с сервером.");
 });
+server.on("close", () => auth.close());

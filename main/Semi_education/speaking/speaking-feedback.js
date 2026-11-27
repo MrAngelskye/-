@@ -15,6 +15,7 @@ const speakingFeedback = (() => {
   const drafts = new Map();
   let scenario;
   let recording;
+  let previousRecording;
   let draft;
   let request;
   let captureBusy = false;
@@ -23,6 +24,8 @@ const speakingFeedback = (() => {
   function updateButtons() {
     const busy = captureBusy || Boolean(request);
     analyze.disabled = !available || !recording || busy;
+    analyze.textContent = !recording ? "Отправить запись"
+      : recording.mode === "phrase" ? "Отправить записанную фразу" : "Отправить записанный ответ";
     send.disabled = !available || !composer.value.trim() || busy;
     cancel.hidden = !request;
     elapsed.hidden = !request;
@@ -31,6 +34,13 @@ const speakingFeedback = (() => {
     listen.disabled = captureBusy;
     element("new-dialogue").disabled = captureBusy;
     log.setAttribute("aria-busy", String(Boolean(request)));
+  }
+
+  function updateMode() {
+    const phrase = mode.value === "phrase";
+    element("phrase-practice").hidden = !phrase;
+    element("answer-scenario").hidden = phrase;
+    element("answer-self-review").hidden = phrase;
   }
 
   function cancelRequest(message = "") {
@@ -50,13 +60,17 @@ const speakingFeedback = (() => {
   function renderWords(message) {
     const text = paragraph("", "chat-answer");
     text.lang = "en";
-    const words = message.recording && message.recording === recording ? message.words ?? [] : [];
+    const playable = message.recording && (message.recording === recording || message.recording === previousRecording);
+    const words = playable ? message.words ?? [] : [];
     let cursor = 0;
     for (const word of words) {
       text.append(document.createTextNode(message.text.slice(cursor, word.startIndex)));
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.time = word.startTime;
+      button.dataset.player = message.recording === recording ? "answer-audio" : "previous-answer-audio";
+      button.tabIndex = cursor === 0 ? 0 : -1;
+      if (cursor === 0) button.setAttribute("aria-describedby", "word-keys");
       button.textContent = word.text;
       button.title = "Послушать с этого слова · " + word.startTime.toFixed(1) + " с";
       text.append(button);
@@ -69,6 +83,18 @@ const speakingFeedback = (() => {
   function renderReview(article, result) {
     article.append(paragraph(result.summary));
     if (result.taskFeedback) article.append(paragraph(result.taskFeedback));
+    if (result.nextStep) {
+      const next = paragraph("", "chat-next");
+      const label = document.createElement("strong");
+      label.textContent = "На следующую попытку";
+      next.append(label, document.createElement("br"), result.nextStep);
+      article.append(next);
+    }
+    const details = document.createElement("details");
+    details.className = "chat-details";
+    const summary = document.createElement("summary");
+    summary.textContent = "Подробности разбора";
+    details.append(summary);
     for (const correction of result.corrections) {
       const pair = paragraph("", "chat-correction");
       const original = document.createElement("span");
@@ -78,19 +104,20 @@ const speakingFeedback = (() => {
       corrected.lang = "en";
       corrected.textContent = correction.correction;
       pair.append(original, " → ", corrected);
-      article.append(pair, paragraph(correction.explanation));
+      details.append(pair, paragraph(correction.explanation));
     }
     if (result.correctedAnswer && result.correctedAnswer !== result.transcript) {
       const answer = document.createElement("blockquote");
       answer.lang = "en";
       answer.textContent = result.correctedAnswer;
-      article.append(answer);
+      details.append(answer);
     }
-    if (result.uncertainWords.length) article.append(paragraph("Нужно переслушать: " + result.uncertainWords.join(", ") + ".", "chat-note"));
+    if (result.uncertainWords.length) details.append(paragraph("Стоит переслушать " + result.uncertainWords.join(", ") + ".", "chat-note"));
+    if (result.pronunciation.length) details.append(paragraph("Что проверить на слух", "chat-note"));
     for (const item of result.pronunciation) {
-      article.append(paragraph(item.word + ": " + item.heard), paragraph(item.tip, "chat-note"));
+      details.append(paragraph(item.word + " · " + item.heard), paragraph(item.tip, "chat-note"));
     }
-    if (result.nextStep) article.append(paragraph(result.nextStep, "chat-next"));
+    if (details.childElementCount > 1) article.append(details);
   }
 
   function render(follow = false) {
@@ -104,7 +131,9 @@ const speakingFeedback = (() => {
     log.replaceChildren(...draft.messages.map((message, index) => {
       const article = document.createElement("article");
       article.className = "chat-message " + (message.role === "user" ? "chat-user" : "chat-teacher");
-      article.append(paragraph(message.role === "user" ? "Ты" : "Преподаватель", "chat-author"));
+      const author = message.audio ? (message.mode === "phrase" ? "Твоя фраза" : "Твой ответ вслух")
+        : message.role === "user" ? "Ты" : "Разбор";
+      article.append(paragraph(author, "chat-author"));
       if (message.result) {
         renderReview(article, message.result);
       } else if (message.audio) {
@@ -123,18 +152,20 @@ const speakingFeedback = (() => {
     if (follow) log.scrollTop = log.scrollHeight;
   }
 
-  function select(item, blob) {
+  function select(item, current, previous) {
     cancelRequest();
     window.speechSynthesis?.cancel();
     scenario = item;
-    recording = blob;
+    recording = current;
+    previousRecording = previous;
     if (!drafts.has(item.id)) drafts.set(item.id, {text: "", mode: "answer", messages: []});
     draft = drafts.get(item.id);
     composer.value = draft.text;
     mode.value = draft.mode;
     element("practice-phrase").textContent = item.drill.text;
     element("practice-tip").textContent = item.drill.tip;
-    element("listen-status").textContent = "";
+    updateMode();
+    updateVoiceAvailability();
     render();
     updateButtons();
   }
@@ -145,24 +176,24 @@ const speakingFeedback = (() => {
     updateButtons();
   }
 
-  function setRecording(blob) {
+  function setRecording(current, previous) {
     cancelRequest();
-    recording = blob;
-    for (const message of draft.messages) message.recording = null;
-    draft.audioMessage = null;
+    recording = current;
+    previousRecording = previous;
+    for (const message of draft.messages) {
+      if (message.recording && message.recording !== current && message.recording !== previous) {
+        delete message.recording;
+        delete message.words;
+      }
+    }
     draft.retry = null;
     render();
     updateButtons();
   }
 
   function removeRecording() {
-    cancelRequest();
-    recording = undefined;
-    for (const message of draft.messages) message.recording = null;
-    draft.audioMessage = null;
-    render();
-    status.textContent = "Запись удалена. Сообщения остались в диалоге.";
-    updateButtons();
+    setRecording();
+    status.textContent = "Сообщения остались в диалоге.";
   }
 
   // Отмена работает и во время подготовки звука в браузере.
@@ -214,16 +245,15 @@ const speakingFeedback = (() => {
     if (request !== token || token.controller.signal.aborted) return;
     if (typeof data.transcript !== "string" || !Array.isArray(data.words)) throw new Error("Не удалось прочитать слова из записи.");
     if (!token.user) {
-      token.user = draft.audioMessage;
+      token.user = draft.messages.find(message => message.recording === token.recording);
       if (!token.user) {
-        token.user = {role: "user", audio: true, recording};
+        token.user = {role: "user", audio: true, recording: token.recording, mode: token.recording.mode};
         draft.messages.push(token.user);
-        draft.audioMessage = token.user;
       }
     }
     Object.assign(token.user, {text: data.transcript, words: data.words});
     token.transcribed = true;
-    status.textContent = "Слова появились в диалоге. Разбираю фразы и произношение…";
+    status.textContent = "Слова появились в диалоге. Готовлю подсказки…";
     render(true);
   }
 
@@ -284,6 +314,7 @@ const speakingFeedback = (() => {
     const text = composer.value.trim();
     if (source === "audio" ? !recording : !text) return;
     const token = {controller: new AbortController(), started: Date.now(), timedOut: false};
+    if (source === "audio") token.recording = recording;
     request = token;
     const timer = setInterval(() => {
       if (request === token) elapsed.textContent = Math.floor((Date.now() - token.started) / 1000) + " с";
@@ -295,11 +326,11 @@ const speakingFeedback = (() => {
     try {
       let options;
       if (source === "audio") {
-        const body = await makeWave(recording, token.controller.signal);
+        const body = await makeWave(token.recording.blob, token.controller.signal);
         status.textContent = "Распознаю слова из записи…";
         options = {headers: {
           "Content-Type": "audio/wav", Accept: "application/x-ndjson",
-          "X-Speaking-Scenario": scenario.id, "X-Speaking-Mode": mode.value
+          "X-Speaking-Scenario": scenario.id, "X-Speaking-Mode": token.recording.mode
         }, body};
       } else {
         const previous = history();
@@ -322,10 +353,12 @@ const speakingFeedback = (() => {
       if (!response.ok) throw new Error(result.error || "Ответ не пришёл. Попробуй ещё раз.");
       if (source === "audio") {
         if (result.source !== "audio" || typeof result.transcript !== "string"
-            || !Array.isArray(result.corrections) || !Array.isArray(result.pronunciation)) {
+            || !Array.isArray(result.corrections) || !Array.isArray(result.pronunciation)
+            || !Array.isArray(result.uncertainWords)) {
           throw new Error("Пришёл неполный разбор. Запись можно отправить повторно.");
         }
         if (!token.transcribed) receiveTranscript({transcript: result.transcript, words: result.words ?? []}, token);
+        token.recording.nextStep = result.nextStep;
         draft.messages.push({role: "assistant", text: feedbackText(result), result});
       } else {
         if (typeof result.reply !== "string" || !result.reply.trim()) throw new Error("Пришёл пустой ответ. Попробуй ещё раз.");
@@ -352,18 +385,32 @@ const speakingFeedback = (() => {
     }
   }
 
+  function localEnglishVoice() {
+    return window.speechSynthesis?.getVoices().find(item => item.localService && /^en([-_]|$)/i.test(item.lang));
+  }
+
+  function updateVoiceAvailability() {
+    listen.hidden = !localEnglishVoice();
+    element("listen-status").textContent = listen.hidden
+      ? "Для озвучки образца нужен установленный на устройстве английский голос." : "";
+  }
+
   function listenToPhrase() {
-    const voice = window.speechSynthesis?.getVoices().find(item => item.localService && /^en([-_]|$)/i.test(item.lang));
-    if (!voice) {
-      element("listen-status").textContent = "Для озвучки нужен установленный на устройстве английский голос.";
-      return;
-    }
+    const voice = localEnglishVoice();
+    if (!voice) return updateVoiceAvailability();
+    element("answer-audio").pause();
+    element("previous-answer-audio").pause();
     window.speechSynthesis.cancel();
     const speech = new SpeechSynthesisUtterance(scenario.drill.text);
     speech.voice = voice;
     speech.lang = voice.lang;
     speech.rate = 0.85;
     element("listen-status").textContent = "";
+    speech.addEventListener("error", event => {
+      if (event.error !== "interrupted" && event.error !== "canceled") {
+        element("listen-status").textContent = "Устройство не смогло озвучить образец.";
+      }
+    });
     window.speechSynthesis.speak(speech);
   }
 
@@ -371,15 +418,19 @@ const speakingFeedback = (() => {
   composer.addEventListener("keydown", event => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); submit("text"); }
   });
-  mode.addEventListener("change", () => { cancelRequest(); draft.mode = mode.value; });
+  mode.addEventListener("change", () => {
+    if (request && !request.recording) cancelRequest();
+    draft.mode = mode.value;
+    updateMode();
+  });
   send.addEventListener("click", () => submit("text"));
   analyze.addEventListener("click", () => submit("audio"));
   cancel.addEventListener("click", () => cancelRequest("Отправка отменена. Запись и переписка сохранены."));
   listen.addEventListener("click", listenToPhrase);
+  window.speechSynthesis?.addEventListener("voiceschanged", updateVoiceAvailability);
   element("new-dialogue").addEventListener("click", () => {
     cancelRequest();
     draft.messages = [];
-    draft.audioMessage = null;
     draft.retry = null;
     composer.value = draft.text = "";
     render();
@@ -387,18 +438,33 @@ const speakingFeedback = (() => {
   });
   log.addEventListener("click", event => {
     const word = event.target.closest("button[data-time]");
-    if (word && recording) {
-      const audio = element("answer-audio");
+    if (word) {
+      const audio = element(word.dataset.player);
       audio.currentTime = Math.max(0, Number(word.dataset.time) - 0.08);
       audio.play().catch(() => { status.textContent = "Включи запись в плеере выше."; });
     }
     const edit = event.target.closest("button[data-edit]");
     if (edit) {
       cancelRequest();
-      composer.value = draft.text = draft.messages[Number(edit.dataset.edit)].text;
+      const message = draft.messages[Number(edit.dataset.edit)];
+      composer.value = draft.text = message.text;
+      mode.value = draft.mode = message.mode;
+      updateMode();
       composer.focus();
       updateButtons();
     }
+  });
+  log.addEventListener("keydown", event => {
+    const word = event.target.closest("button[data-time]");
+    const direction = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+    if (!word || !direction) return;
+    event.preventDefault();
+    const buttons = [...word.parentElement.querySelectorAll("button[data-time]")];
+    const next = buttons[buttons.indexOf(word) + direction];
+    if (!next) return;
+    word.tabIndex = -1;
+    next.tabIndex = 0;
+    next.focus();
   });
 
   async function connect() {

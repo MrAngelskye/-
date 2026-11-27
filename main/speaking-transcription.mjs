@@ -23,7 +23,7 @@ export function readTranscription(interaction, duration) {
       const valid = Number.isInteger(startIndex) && Number.isInteger(endIndex)
         && startIndex >= 0 && endIndex > startIndex && endIndex <= part.text.length
         && part.text.slice(startIndex, endIndex) === note.text
-        && startTime >= 0 && endTime > startTime && endTime <= duration + 0.05;
+        && startTime >= 0 && startTime < duration && endTime > startTime && endTime <= duration + 0.05;
       if (!valid || words.length >= 600) continue;
       words.push({
         text: note.text,
@@ -36,10 +36,12 @@ export function readTranscription(interaction, duration) {
     textOffset += part.text.length;
   }
   words.sort((first, second) => first.startIndex - second.startIndex);
-  let previousEnd = 0;
+  let previousEndIndex = 0;
+  let previousEndTime = 0;
   const ordered = words.filter(word => {
-    if (word.startIndex < previousEnd) return false;
-    previousEnd = word.endIndex;
+    if (word.startIndex < previousEndIndex || word.startTime < previousEndTime) return false;
+    previousEndIndex = word.endIndex;
+    previousEndTime = word.endTime;
     return true;
   });
   return {transcript, words: ordered};

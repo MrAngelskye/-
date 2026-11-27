@@ -32,16 +32,30 @@ function normalizePhrase(text) {
   return " " + text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
 }
 
-function applyCorrections(transcript, corrections) {
+function quoteFinder(transcript) {
+  const interiors = new Set();
+  // Граница цитаты не должна рассекать слово, сокращение или дефисное написание.
+  for (const word of transcript.matchAll(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’‐‑-][\p{L}\p{N}\p{M}]+)*/gu)) {
+    for (let offset = 1; offset < word[0].length; offset += 1) interiors.add(word.index + offset);
+  }
+  return quote => {
+    const offsets = [];
+    if (!/[\p{L}\p{N}]/u.test(quote)) return offsets;
+    let start = transcript.indexOf(quote);
+    while (start >= 0) {
+      if (!interiors.has(start) && !interiors.has(start + quote.length)) offsets.push(start);
+      start = transcript.indexOf(quote, start + 1);
+    }
+    return offsets;
+  };
+}
+
+function applyCorrections(transcript, corrections, findQuote) {
   const edits = [];
   for (const item of corrections) {
-    let start = transcript.indexOf(item.original);
-    const overlaps = offset => edits.some(edit =>
-      offset < edit.end && offset + item.original.length > edit.start);
-    while (start >= 0 && overlaps(start)) {
-      start = transcript.indexOf(item.original, start + 1);
-    }
-    if (start >= 0) edits.push({start, end: start + item.original.length, item});
+    const start = findQuote(item.original).find(offset => !edits.some(edit =>
+      offset < edit.end && offset + item.original.length > edit.start));
+    if (start !== undefined) edits.push({start, end: start + item.original.length, item});
   }
   edits.sort((first, second) => first.start - second.start);
 
@@ -66,11 +80,8 @@ export function validateFeedback(value, {source, transcript}) {
   if (["ready", "uncertain"].includes(value.status) && !value.transcript.trim()) {
     throw new SpeakingError(502, "Gemini не вернул слова из ответа. Попробуй другую запись.");
   }
-  if (value.uncertainWords.some(word => !value.transcript.includes(word))
-      || value.corrections.some(item => !value.transcript.includes(item.original))
-      || value.pronunciation.some(item => !value.transcript.includes(item.word))) {
-    throw new SpeakingError(502, "В разборе есть слова, которых нет в расшифровке. Повтори проверку.");
-  }
+  const findQuote = quoteFinder(transcript);
+  value.uncertainWords = [...new Set(value.uncertainWords.filter(word => findQuote(word).length))];
 
   // Сомнительно распознанное слово не должно превращаться в ошибку ученика.
   const unclear = [...value.uncertainWords, "[unclear]"].map(normalizePhrase);
@@ -78,15 +89,18 @@ export function validateFeedback(value, {source, transcript}) {
     const phrase = normalizePhrase(text);
     return unclear.some(word => phrase.includes(word) || word.includes(phrase));
   };
-  value.corrections = value.corrections.filter(item => !overlapsUnclear(item.original));
-  value.pronunciation = value.pronunciation.filter(item => !overlapsUnclear(item.word));
+  value.corrections = value.corrections
+    .map(item => ({...item, original: item.original.trim(), correction: item.correction.trim()}))
+    .filter(item => item.correction && item.original !== item.correction && !overlapsUnclear(item.original));
+  value.pronunciation = value.pronunciation.filter(item =>
+    findQuote(item.word).length && !overlapsUnclear(item.word));
   if (["no_speech", "other_language"].includes(value.status)) {
     value.corrections = [];
     value.pronunciation = [];
     value.correctedAnswer = "";
   } else {
     // Меняем только проверенные фрагменты. Остальная часть ответа сохраняется дословно.
-    Object.assign(value, applyCorrections(value.transcript, value.corrections));
+    Object.assign(value, applyCorrections(transcript, value.corrections, findQuote));
   }
   return value;
 }

@@ -3,91 +3,95 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
+  <meta name="theme-color" content="#0b2b26">
   <title>Вход — StackPhrase</title>
   <link rel="icon" type="image/svg+xml" href="assets/stackphrase.svg">
-
   <link rel="stylesheet" href="index_1.css">
   <script src="auth.js" defer></script>
 </head>
-<body>
+<body class="auth-entering">
   <a class="skip-link" href="#content">К содержимому</a>
 
   <div class="page">
     <header class="masthead">
-      <a class="brand" href="index_1.html"
-         lang="en" aria-label="StackPhrase — вход">
+      <a class="brand" href="home.html" lang="en" aria-label="StackPhrase — главная">
         <img src="assets/stackphrase.svg" alt="" width="32" height="32">
         StackPhrase
       </a>
-
-      <p class="edition">Твой личный учебник</p>
+      <a class="home-link" href="home.html">← На главную</a>
     </header>
 
     <main class="spread" id="content">
-
-      <div class="auth-poster">
-        <p class="eyebrow">Учиться. Пробовать. Говорить.</p>
-
-        <p class="display-type" lang="en">
-          Hello,<br>
-          <em>again.</em>
-        </p>
-
-        <p class="poster-caption">
-          Необязательно знать все слова.<br>
-          Достаточно начать с первого.
-        </p>
-      </div>
-
       <section class="login-panel" aria-labelledby="login-title">
-        <p class="eyebrow">English / Вход</p>
+        <div class="login-content">
+          <nav class="auth-modes" aria-label="Вход и регистрация">
+            <a href="index_1.html" data-auth-mode="login">Вход</a>
+            <a href="index_1.html?mode=register" data-auth-mode="register">Регистрация</a>
+          </nav>
+          <h1 id="login-title">Вход</h1>
 
-        <h1 id="login-title">Продолжим?</h1>
+          <form id="login-form" class="login-form" method="post">
+            <div class="field">
+              <label for="login">Логин</label>
+              <input id="login" name="login" type="text" autocomplete="username"
+                     autocapitalize="none" spellcheck="false" minlength="3" maxlength="32"
+                     aria-describedby="login-hint" required>
+              <p class="field-hint" id="login-hint" hidden>От 3 до 32 букв или цифр. Можно использовать точку, дефис и подчёркивание.</p>
+            </div>
 
-        <form id="login-form" class="login-form" method="post">
-          <div class="field">
-            <label for="login">Логин</label>
-            <input
-              id="login"
-              name="login"
-              type="text"
-              autocomplete="username"
-              autocapitalize="none"
-              spellcheck="false"
-              required
-            >
+            <div class="field">
+              <label for="password">Пароль</label>
+              <input id="password" name="password" type="password" autocomplete="current-password"
+                     minlength="8" maxlength="128" aria-describedby="password-hint" required>
+              <p class="field-hint" id="password-hint" hidden>От 8 до 128 символов.</p>
+            </div>
+
+            <label class="password-option">
+              <input id="show-password" type="checkbox">
+              Показать пароль
+            </label>
+
+            <p id="login-error" class="error" role="alert" hidden></p>
+
+            <button class="button" type="submit">
+              <span id="submit-label">Войти</span> <span aria-hidden="true">↗</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section class="auth-poster" aria-labelledby="poster-title">
+        <p class="eyebrow">Английский для IT</p>
+        <h2 class="display-type" id="poster-title" lang="en">Hello, <em>again.</em></h2>
+
+        <figure class="poster-scene" data-brand-media="login">
+          <div class="brand-media-fallback">
+          <object id="hello-illustration" data-illustration data="assets/hello-terminal.svg"
+                  type="image/svg+xml" width="600" height="420" aria-hidden="true" tabindex="-1">
+            <img src="assets/hello-terminal.svg" alt="" width="600" height="420">
+          </object>
+          <div class="fallback-controls">
+            <button class="motion-toggle" type="button" data-motion-target="hello-illustration" hidden>
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path class="pause-symbol" d="M5 3V13M11 3V13"/>
+                <path class="play-symbol" d="M5 3 12 8 5 13Z"/>
+              </svg>
+              <span>Пауза</span>
+            </button>
           </div>
-
-          <div class="field">
-            <label for="password">Пароль</label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              required
-            >
           </div>
-
-          <label class="password-option">
-            <input id="show-password" type="checkbox">
-            Показать пароль
-          </label>
-
-          <p id="login-error" class="error" role="alert" hidden></p>
-
-          <button class="button" type="submit">
-            Войти в учебник
-            <span aria-hidden="true">↗</span>
-          </button>
-        </form>
+          <div class="brand-media-visual" hidden>
+            <img class="brand-media-poster" alt="Бумажные вырезы сложились в ромб с коралловой подложкой." width="1200" height="900">
+            <video class="brand-media-video" muted playsinline preload="none"
+                   aria-hidden="true" tabindex="-1" hidden></video>
+          </div>
+          <button class="brand-media-toggle" type="button" hidden>Пауза</button>
+        </figure>
       </section>
     </main>
 
     <footer class="footer">
-      <span lang="en">English / Personal edition</span>
-      <span>По одному разговору за раз.</span>
+      <span lang="en">StackPhrase</span>
     </footer>
   </div>
 </body>

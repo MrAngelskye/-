@@ -5,11 +5,11 @@
   --background: #0b2b26;
   --panel: #102f2a;
   --surface: #163832;
-  --line: #235347;
-  --sage: #8eb69b;
+  --line: #366153;
+  --sage: #a4c4ad;
   --mint: #daf1de;
   --accent: #e4c78e;
-  --paper: #e7f0dd;
+  --paper: #f0eee1;
 }
 
 * {
@@ -42,7 +42,7 @@ input:focus-visible,
 }
 
 .page {
-  width: min(1100px, calc(100% - 48px));
+  width: min(1160px, calc(100% - 48px));
   margin-inline: auto;
 }
 
@@ -67,7 +67,14 @@ input:focus-visible,
   width: 1em;
   height: 1em;
   flex: none;
+  transform-origin: 50% 70%;
+  transition: transform 180ms ease;
 }
+
+.brand:hover { text-decoration: none; }
+.brand:hover img,
+.brand:focus-visible img { transform: translateY(-2px) rotate(-5deg); }
+
 
 .content {
   padding-block: 0 72px;
@@ -97,7 +104,8 @@ input:focus-visible,
 
 h1 {
   margin: 0;
-  font: 400 clamp(2.75rem, 8.5vw, 6.25rem)/1.06 var(--serif);
+  color: var(--paper);
+  font: 400 clamp(2.9rem, 7vw, 5.25rem)/1.03 var(--serif);
   letter-spacing: -0.045em;
 }
 
@@ -119,7 +127,7 @@ h1 span {
   grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(24px, 4vw, 56px);
-  padding-block: clamp(32px, 6vw, 72px);
+  padding-block: clamp(30px, 4.5vw, 54px);
   border-bottom: 1px solid var(--line);
 }
 
@@ -132,7 +140,8 @@ h1 span {
 .page-quote p {
   max-width: 29ch;
   margin: 0;
-  font: italic clamp(1.1875rem, 2.4vw, 1.625rem)/1.45 var(--serif);
+  color: var(--paper);
+  font: italic clamp(1.125rem, 2vw, 1.375rem)/1.55 var(--serif);
 }
 
 .quote-mark {
@@ -145,7 +154,7 @@ h1 span {
 
 .page-quote figcaption {
   margin-top: 16px;
-  color: var(--accent);
+  color: var(--sage);
   font-size: 0.875rem;
 }
 
@@ -177,36 +186,30 @@ h1 span {
 
 .lesson-list {
   display: grid;
-  gap: 12px;
+  gap: 0;
   margin: 0;
   padding: 0;
+  border-top: 1px solid var(--line);
   list-style: none;
 }
 
 .lesson-link {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: clamp(16px, 3vw, 32px);
-  padding: clamp(18px, 4vw, 34px);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
-  border-radius: 4px;
-  background: var(--surface);
+  padding: clamp(20px, 3vw, 28px) 8px;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
 }
 
 .lesson-link:hover {
-  border-color: var(--accent);
-}
-
-.lesson-number {
-  color: var(--accent);
-  font: italic clamp(32px, 6vw, 64px)/1 var(--serif);
+  background: var(--surface);
 }
 
 .lesson-details h3 {
   margin: 6px 0;
-  font: 400 clamp(1.5rem, 4vw, 2.125rem)/1.15 var(--serif);
+  font: 400 clamp(1.5rem, 3vw, 1.875rem)/1.2 var(--serif);
 }
 
 .lesson-details p {
@@ -227,6 +230,7 @@ h1 span {
 .outline-link,
 .reading-button {
   display: inline-block;
+  min-height: 44px;
   padding: 10px 14px;
   border: 1px solid currentColor;
   border-radius: 3px;
@@ -253,7 +257,7 @@ h1 span {
 
 .passage {
   padding: clamp(18px, 5vw, 52px);
-  border-top: 4px solid var(--accent);
+  border-top: 2px solid var(--accent);
   border-radius: 4px;
   color: var(--night);
   background: var(--paper);
@@ -342,15 +346,21 @@ h1 span {
 
 /* Проверка понимания текста */
 .reading-quiz {
-  padding: clamp(18px, 4vw, 32px);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--panel);
+  padding: 28px 0 0;
+  border-top: 1px solid var(--line);
 }
 
 .quiz-instruction {
   color: var(--sage);
   font-size: 0.9375rem;
+}
+
+.go-to-reading-quiz {
+  margin-bottom: 12px;
+}
+
+.reading-next {
+  margin-block: 16px 0;
 }
 
 .question {
@@ -371,13 +381,15 @@ h1 span {
   gap: 9px;
   margin-bottom: 4px;
   padding: 9px 10px;
-  border: 1px solid var(--line);
+  min-height: 44px;
+  border: 1px solid transparent;
   border-radius: 3px;
   font-size: 1rem;
 }
 
 .answer input { flex-shrink: 0; margin: 0; accent-color: var(--sage); }
 .answer:hover, .answer:focus-within, .answer:has(input:checked) { background: var(--surface); }
+.answer:has(input:checked) { border-color: var(--sage); }
 .answer[data-result="correct"] { border-color: var(--sage); background: var(--surface); }
 .answer[data-result="incorrect"] { border-color: #e6ad95; }
 .question-feedback {
@@ -401,78 +413,22 @@ h1 span {
 .quiz-message:empty { margin: 12px 0 0; }
 
 @media (max-width: 760px) {
-  .page { width: min(1100px, calc(100% - 32px)); }
+  .page { width: calc(100% - 32px); }
   .masthead { min-height: 65px; }
-  .reading-heading { grid-template-columns: 1fr; gap: 28px; }
+  .reading-heading { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .lesson-layout { gap: 26px; }
-  .lesson-link { grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; }
-  .lesson-status { grid-column: 2; }
+  .lesson-link { grid-template-columns: minmax(0, 1fr); gap: 9px; }
 }
 
 /* Анимация входа */
-.intro {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  animation: finish-intro 1.2s steps(1, end) forwards;
-}
+.intro { display: none; }
 
-.intro::before,
-.intro::after {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50%;
-  content: "";
-  background: var(--night);
-}
 
-.intro::before {
-  left: 0;
-  animation: open-left 850ms 250ms cubic-bezier(.76, 0, .24, 1) both;
-}
-
-.intro::after {
-  right: 0;
-  animation: open-right 850ms 250ms cubic-bezier(.76, 0, .24, 1) both;
-}
-
-.intro-word {
-  z-index: 1;
-  font: italic clamp(2.625rem, 8.4vw, 7.5rem)/1 var(--serif);
-  animation: fade-title 350ms 100ms both;
-}
-
-.content {
-  animation: appear 800ms 400ms both;
-}
-
-@keyframes open-left {
-  to { transform: translateX(-100%); }
-}
-
-@keyframes open-right {
-  to { transform: translateX(100%); }
-}
-
-@keyframes fade-title {
-  to { opacity: 0; transform: translateY(-12px); }
-}
-
-@keyframes finish-intro {
-  to { visibility: hidden; }
-}
-
-@keyframes appear {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 
 @media (prefers-reduced-motion: reduce) {
+  .brand img { animation: none; transition: none; }
+  .brand:hover img, .brand:focus-visible img { transform: none; }
+
   .intro { display: none; }
   .content { animation: none; }
 }

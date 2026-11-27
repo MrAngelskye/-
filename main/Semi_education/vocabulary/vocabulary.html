@@ -7,35 +7,42 @@
   <title>Мой словарь — StackPhrase</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/stackphrase.svg">
   <link rel="stylesheet" href="vocabulary.css">
+  <link rel="stylesheet" href="../../assets/practice-navigation.css">
   <script src="../translation.js" defer></script>
   <script src="vocabulary-cards.js" defer></script>
   <script src="vocabulary.js" defer></script>
 </head>
 <body>
-  <div class="intro" aria-hidden="true">
-    <span class="intro-word" lang="en">Vocabulary</span>
-  </div>
-
   <a class="skip-link" href="#content">К словарю</a>
 
   <div class="page">
-    <header class="masthead">
+    <header class="masthead practice-header">
       <a class="brand" href="../../home.html" lang="en">
         <img src="../../assets/stackphrase.svg" alt="" width="32" height="32">
         StackPhrase
       </a>
+      <nav class="practice-nav" aria-label="Разделы практики">
+        <a href="../vocabulary/vocabulary.html" aria-current="page" lang="en">Vocabulary</a>
+        <a href="../speaking/speaking.html" lang="en">Speaking</a>
+        <a href="../listening/listening.html" lang="en">Listening</a>
+        <a href="../writing/writing.html" lang="en">Writing</a>
+        <a href="../reading/reading.html" lang="en">Reading</a>
+      </nav>
       <a class="back-link" href="../../home.html">← На главную</a>
     </header>
 
     <main id="content">
       <section class="heading" aria-labelledby="page-title">
         <div>
-          <p class="eyebrow">Самостоятельное обучение / словарь</p>
           <h1 id="page-title" lang="en">Vocabulary<span>.</span></h1>
+          <p class="heading-description">Добавляй новые слова и повторяй их на карточках.</p>
         </div>
-        <blockquote class="page-quote" lang="en">
-          <p><span class="quote-mark">“</span>The limits of my language mean the limits of my world.<span class="quote-mark">”</span></p>
-        </blockquote>
+        <figure class="page-quote">
+          <blockquote lang="en" cite="https://www.gutenberg.org/files/5740/5740-pdf.pdf">
+            <p><span class="quote-mark">“</span>The limits of my language mean the limits of my world.<span class="quote-mark">”</span></p>
+          </blockquote>
+          <figcaption>Людвиг Витгенштейн · <cite><a href="https://www.gutenberg.org/files/5740/5740-pdf.pdf">Tractatus Logico-Philosophicus</a></cite>, § 5.6</figcaption>
+        </figure>
 
       </section>
 
@@ -68,6 +75,14 @@
               </select>
             </div>
 
+            <p class="service-note">
+              <label class="auto-translate"><input id="automatic-translation" type="checkbox" checked>
+                Подбирать перевод автоматически</label>
+              При включённой подсказке текст может отправиться в
+              <a href="https://mymemory.translated.net/" target="_blank" rel="noopener noreferrer">MyMemory</a>
+              после короткой паузы. Кнопка «Перевести заново» тоже отправляет текст.
+            </p>
+
             <div class="field">
               <label for="source-word">Слово или короткая фраза</label>
               <textarea id="source-word" rows="2" maxlength="4000"
@@ -78,7 +93,7 @@
             <div class="field">
               <label for="translation">Перевод</label>
               <textarea id="translation" rows="2" maxlength="4000"
-                     placeholder="Появится автоматически"
+                     placeholder="Введи свой вариант"
                      autocomplete="off" spellcheck="false"
                      aria-describedby="translation-status" required></textarea>
             </div>
@@ -91,6 +106,17 @@
               </button>
             </div>
 
+            <div id="translation-suggestions" class="field" hidden>
+              <label id="suggestion-label" for="translation-option">Варианты перевода</label>
+              <select id="translation-option"></select>
+              <button id="use-translation" class="text-button" type="button">Подставить вариант</button>
+            </div>
+
+            <div class="field">
+              <label for="word-context">Пример на английском <span class="optional-label">(по желанию)</span></label>
+              <textarea id="word-context" lang="en" rows="2" maxlength="240" spellcheck="true"></textarea>
+            </div>
+
             <div class="form-actions">
               <button id="save-word" class="primary-button" type="submit" disabled>
                 Добавить слово <span aria-hidden="true">+</span>
@@ -101,12 +127,7 @@
             </div>
           </form>
 
-          <p class="editor-hint">Можно писать на обоих языках и исправлять любой перевод.</p>
-          <p class="service-note">
-            Автоперевод:
-            <a href="https://mymemory.translated.net/" target="_blank"
-               rel="noopener noreferrer">MyMemory</a>.
-          </p>
+          <p class="editor-hint">Слова и даты повторений хранятся в этом браузере.</p>
         </section>
 
         <section class="notebook" aria-labelledby="words-title">
@@ -152,7 +173,10 @@
           <div id="empty-state" class="empty-state">
             <span class="empty-mark" aria-hidden="true" lang="en">Aa</span>
             <h3>Начнём с первого слова?</h3>
-            <button id="focus-editor" class="secondary-button" type="button">Добавить первое слово <span aria-hidden="true">↗</span></button>
+            <div class="starter-actions">
+              <button id="focus-editor" class="secondary-button" type="button">Добавить первое слово</button>
+              <button class="secondary-button" type="button" data-add-starter>Добавить 5 рабочих фраз</button>
+            </div>
           </div>
 
           <div id="no-results" class="no-results" hidden>
@@ -176,13 +200,26 @@
                aria-labelledby="cards-tab" hidden>
         <div class="cards-heading">
           <div>
-            <p class="section-label">Практика по своему словарю</p>
+            <p class="section-label">Самооценка по карточкам</p>
             <h2>Вспомни перевод</h2>
           </div>
           <p id="card-position" class="card-position"></p>
         </div>
 
-        <div class="review-score" aria-label="Результаты текущей подборки">
+        <div class="review-settings">
+          <div class="sort-field">
+            <label for="review-direction">Направление повторения</label>
+            <select id="review-direction">
+              <option value="en">Английский → русский</option>
+              <option value="ru">Русский → английский</option>
+            </select>
+          </div>
+          <p id="review-excluded" class="card-keyboard-hint" hidden>
+            В карточки входят записи до 140 символов на каждой стороне. Длинные отрывки доступны в словаре.
+          </p>
+        </div>
+
+        <div class="review-score" role="group" aria-label="Самооценка текущей подборки">
           <span>Вспомнил <strong id="review-correct">0</strong></span>
           <span>Повторить <strong id="review-wrong">0</strong></span>
           <span>Удалено <strong id="review-deleted">0</strong></span>
@@ -190,7 +227,7 @@
 
         <div id="review-active">
           <p id="card-instructions" class="card-instructions">
-            Нажми на карточку, чтобы открыть перевод. Затем перетащи её в нужную сторону.
+            Вспомни ответ до переворота. После переворота отметь, удалось ли вспомнить.
           </p>
           <div id="card-stage" class="card-stage">
             <span class="card-stack" aria-hidden="true"></span>
@@ -198,14 +235,17 @@
                     aria-describedby="card-instructions">
               <span class="card-turn">
                 <span id="card-front" class="card-face card-front">
-                  <span class="card-language">English</span>
+                  <span id="card-front-language" class="card-language">Английский</span>
                   <span id="card-word" class="card-text" lang="en"></span>
                   <span class="card-prompt">Нажми, чтобы увидеть перевод <span aria-hidden="true">↗</span></span>
                 </span>
                 <span id="card-back" class="card-face card-back" aria-hidden="true">
-                  <span class="card-language">Перевод</span>
+                  <span id="card-back-language" class="card-language">Русский</span>
                   <span id="card-translation" class="card-text" lang="ru"></span>
-                  <span id="card-original" class="card-original" lang="en"></span>
+                  <span class="card-original">
+                    <span id="card-original" lang="en"></span>
+                    <span id="card-context" class="card-context" lang="en" hidden></span>
+                  </span>
                 </span>
               </span>
               <span id="card-drag-label" class="card-drag-label" aria-hidden="true"></span>
@@ -228,13 +268,19 @@
 
         <div id="review-empty" class="review-result" hidden>
           <h3 id="review-empty-title" tabindex="-1">Пока нет карточек.</h3>
-          <p>Добавь слова в словарь — они появятся здесь.</p>
-          <button id="cards-add-word" class="secondary-button" type="button">Добавить слово</button>
+          <p>Добавь слово или начни с короткой подборки для работы в команде.</p>
+          <div class="starter-actions">
+            <button id="cards-add-word" class="secondary-button" type="button">Открыть словарь</button>
+            <button class="secondary-button" type="button" data-add-starter>Добавить 5 рабочих фраз</button>
+          </div>
         </div>
 
         <div id="review-complete" class="review-result" hidden>
           <h3 id="review-complete-title" tabindex="-1">Подборка пройдена.</h3>
           <p id="review-summary"></p>
+          <p id="review-transfer" hidden>Выбери одно из повторённых выражений и используй его в сообщении новой команде.
+            <a href="../writing/writing.html?task=work-intro#writing-tasks">Открыть задание Writing</a>
+          </p>
           <div class="review-restart-actions">
             <button id="review-retry" class="secondary-button" type="button">Повторить ошибки</button>
             <button id="review-restart" class="secondary-button" type="button">Все слова ещё раз</button>
@@ -260,6 +306,7 @@
       <div class="word-pair">
         <strong class="english-word" lang="en"></strong>
         <span class="russian-word" lang="ru"></span>
+        <span class="word-context" lang="en" hidden></span>
         <button class="reveal-button" type="button" data-action="reveal"
                 aria-expanded="false" hidden>Показать перевод</button>
       </div>

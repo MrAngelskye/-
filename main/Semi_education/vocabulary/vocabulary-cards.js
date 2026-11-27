@@ -1,7 +1,7 @@
 "use strict";
 
 // Карточки используют тот же словарь. Отдельную копию слов не сохраняем.
-function createVocabularyCards({getWords, saveWords, focusEditor}) {
+function createVocabularyCards({getWords, removeWord, restoreWord, focusEditor}) {
   const byId = id => document.getElementById(id);
   const dictionaryTab = byId("dictionary-tab");
   const cardsTab = byId("cards-tab");
@@ -16,21 +16,73 @@ function createVocabularyCards({getWords, saveWords, focusEditor}) {
   const deleteButton = byId("card-delete");
   const undoButton = byId("card-undo");
   const status = byId("card-status");
+  const directionSelect = byId("review-direction");
+  const reviewKeyPrefix = "english.vocabulary.review.v1:";
+  const directionKey = "english.vocabulary.review-direction";
+  const maxCardLength = 140;
+  const day = 24 * 60 * 60 * 1000;
+  const intervals = [1, 3, 7, 14, 30];
+  const dateFormat = new Intl.DateTimeFormat("ru", {day: "numeric", month: "long"});
   const correct = new Set();
   const wrong = new Set();
   const removed = new Set();
 
   let queue = [];
+  let dueOnly = true;
   let dictionaryVersion = null;
   let revealed = false;
   let drag = null;
   let suppressClick = false;
   let cardMotion = null;
   let busy = false;
+  let pending = false;
   let lastDeleted = null;
 
   const restingPose = {x: 0, y: 0, rotation: 0, scale: 1, opacity: 1};
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  try { directionSelect.value = localStorage.getItem(directionKey) === "ru" ? "ru" : "en"; }
+  catch { /* Направление можно поменять в этой вкладке. */ }
+
+  function reviewKey(word) {
+    return reviewKeyPrefix + directionSelect.value + ":" + word.id;
+  }
+
+  function reviewRecord(word) {
+    try {
+      const record = JSON.parse(localStorage.getItem(reviewKey(word)));
+      if (record?.revision === (word.revision ?? null) && Number.isFinite(record.dueAt)
+          && record.dueAt >= 0 && record.dueAt <= 8.64e15
+          && Number.isInteger(record.streak) && record.streak >= 0 && record.streak <= intervals.length) {
+        return record;
+      }
+    } catch { /* Слово всё равно можно повторить в этой вкладке. */ }
+    return null;
+  }
+
+  function rememberAnswer(word, recalled) {
+    const previous = reviewRecord(word);
+    const streak = recalled ? Math.min((previous?.streak ?? 0) + 1, intervals.length) : 0;
+    const dueAt = Date.now() + (streak ? intervals[streak - 1] * day : 0);
+    try {
+      localStorage.setItem(reviewKey(word), JSON.stringify({dueAt, streak, revision: word.revision ?? null}));
+      return dueAt;
+    } catch {
+      return null;
+    }
+  }
+
+  function reviewableWords() {
+    return getWords().filter(word => Math.max(word.english.length, word.russian.length) <= maxCardLength);
+  }
+
+  function dueWords(words) {
+    const now = Date.now();
+    return words.map(word => ({id: word.id, review: reviewRecord(word)}))
+      .filter(({review}) => !review || review.dueAt <= now)
+      .sort((first, second) => (first.review?.dueAt ?? Infinity) - (second.review?.dueAt ?? Infinity))
+      .map(({id}) => id);
+  }
 
   function readPose() {
     const style = getComputedStyle(card);
@@ -105,45 +157,70 @@ function createVocabularyCards({getWords, saveWords, focusEditor}) {
     return getWords().find(word => word.id === queue[0]);
   }
 
-  function rememberDictionary() {
-    dictionaryVersion = JSON.stringify(getWords());
-  }
-
-  function startReview(ids = getWords().map(word => word.id)) {
+  function startReview(ids) {
     finishExit();
     cancelDrag();
-    const savedIds = new Set(getWords().map(word => word.id));
-    queue = [...new Set(ids)].filter(id => savedIds.has(id));
+    const words = reviewableWords();
+    const savedIds = new Set(words.map(word => word.id));
+    dueOnly = ids === undefined;
+    queue = dueOnly ? dueWords(words) : [...new Set(ids)].filter(id => savedIds.has(id));
     correct.clear();
     wrong.clear();
     removed.clear();
-    rememberDictionary();
+    dictionaryVersion = JSON.stringify(getWords());
     render();
   }
 
-  function syncDictionary() {
-    const changed = dictionaryVersion !== null;
-    if (dictionaryVersion !== JSON.stringify(getWords())) {
-      startReview();
-      status.textContent = changed ? "Словарь изменился. Начата новая подборка." : "";
+  function syncQueue() {
+    const words = reviewableWords();
+    const remaining = dueOnly ? dueWords(words) : words.map(word => word.id);
+    const remainingIds = new Set(remaining);
+    const next = queue.filter(id => remainingIds.has(id));
+    if (dueOnly) {
+      const seen = new Set([...next, ...correct, ...wrong, ...removed]);
+      next.push(...remaining.filter(id => !seen.has(id)));
     }
+    const version = JSON.stringify(getWords());
+    const changed = version !== dictionaryVersion || next.length !== queue.length
+      || next.some((id, index) => id !== queue[index]);
+    queue = next;
+    dictionaryVersion = version;
     if (lastDeleted && getWords().some(word => word.id === lastDeleted.word.id)) {
       lastDeleted = null;
       undoButton.hidden = true;
     }
+    return changed;
+  }
+
+  function refresh(message = "") {
+    if (cardsPanel.hidden || busy || pending) return;
+    if (syncQueue()) {
+      const focused = document.activeElement === card || Boolean(message);
+      cancelDrag();
+      render(focused);
+    }
+    if (message) status.textContent = message;
   }
 
   function selectTab(showCards, focusTab = false) {
     finishExit();
     cancelDrag();
-    if (showCards) syncDictionary();
     dictionaryPanel.hidden = showCards;
     cardsPanel.hidden = !showCards;
+    if (showCards) refresh();
     dictionaryTab.setAttribute("aria-selected", String(!showCards));
     cardsTab.setAttribute("aria-selected", String(showCards));
     dictionaryTab.tabIndex = showCards ? -1 : 0;
     cardsTab.tabIndex = showCards ? 0 : -1;
     if (focusTab) (showCards ? cardsTab : dictionaryTab).focus();
+  }
+
+  function updateButtons() {
+    const blocked = busy || pending;
+    wrongButton.disabled = correctButton.disabled = blocked || !revealed;
+    deleteButton.disabled = blocked || !currentWord();
+    directionSelect.disabled = undoButton.disabled = blocked;
+    card.setAttribute("aria-busy", String(blocked));
   }
 
   function render(focus = false, animate = false) {
@@ -156,8 +233,8 @@ function createVocabularyCards({getWords, saveWords, focusEditor}) {
     delete stage.dataset.intent;
     setPose(restingPose);
     card.setAttribute("aria-pressed", "false");
-    card.setAttribute("aria-busy", "false");
     const word = currentWord();
+    const reviewable = reviewableWords();
     const completed = correct.size + wrong.size + removed.size;
     const total = completed + queue.length;
 
@@ -167,23 +244,38 @@ function createVocabularyCards({getWords, saveWords, focusEditor}) {
     byId("card-position").textContent = word
       ? "Карточка " + (completed + 1) + " из " + total
       : (total ? total + " из " + total : "");
+    byId("review-excluded").hidden = reviewable.length === getWords().length;
     byId("review-active").hidden = !word;
-    byId("review-empty").hidden = Boolean(word) || getWords().length !== 0;
-    byId("review-complete").hidden = Boolean(word) || getWords().length === 0;
+    byId("review-empty").hidden = Boolean(word) || reviewable.length !== 0;
+    byId("review-complete").hidden = Boolean(word) || reviewable.length === 0;
     byId("review-retry").disabled = wrong.size === 0;
-    wrongButton.disabled = true;
-    correctButton.disabled = true;
-    deleteButton.disabled = !word;
-    undoButton.disabled = false;
+    byId("review-transfer").hidden = correct.size + wrong.size === 0;
+    updateButtons();
 
     if (word) {
-      byId("card-word").textContent = word.english;
-      byId("card-translation").textContent = word.russian;
-      byId("card-original").textContent = word.english;
+      const fromEnglish = directionSelect.value === "en";
+      const inputLang = fromEnglish ? "en" : "ru";
+      const outputLang = fromEnglish ? "ru" : "en";
+      const prompt = fromEnglish ? word.english : word.russian;
+      const answer = fromEnglish ? word.russian : word.english;
+      byId("card-front-language").textContent = fromEnglish ? "Английский" : "Русский";
+      byId("card-back-language").textContent = fromEnglish ? "Русский" : "Английский";
+      const promptNode = byId("card-word");
+      const answerNode = byId("card-translation");
+      const original = byId("card-original");
+      promptNode.textContent = original.textContent = prompt;
+      promptNode.lang = original.lang = inputLang;
+      answerNode.textContent = answer;
+      answerNode.lang = outputLang;
+      const example = byId("card-context");
+      example.textContent = typeof word.context === "string" ? word.context.slice(0, 240) : "";
+      example.hidden = !example.textContent;
+      byId("card-instructions").textContent = fromEnglish
+        ? "Вспомни перевод до переворота. После переворота оцени свой ответ."
+        : "Попробуй произнести выражение по-английски до переворота. Затем оцени свой ответ.";
       card.dataset.long = String(Math.max(word.english.length, word.russian.length) > 35);
       front.setAttribute("aria-hidden", "false");
       back.setAttribute("aria-hidden", "true");
-      card.setAttribute("aria-label", word.english + ". Показать перевод");
       if (animate) {
         animateCard([
           {x: 0, y: 16, rotation: -1.5, scale: 0.96, opacity: 0, offset: 0},
@@ -193,10 +285,21 @@ function createVocabularyCards({getWords, saveWords, focusEditor}) {
       }
       if (focus) card.focus({preventScroll: true});
     } else {
-      byId("review-summary").textContent = "Вспомнил: " + correct.size
-        + ". На повторение: " + wrong.size + ". Удалено из словаря: " + removed.size + ".";
+      const summary = byId("review-summary");
+      const title = byId("review-complete-title");
+      if (completed) {
+        title.textContent = "Подборка закончена.";
+        summary.textContent = "Вспомнил " + correct.size + " · Повторить " + wrong.size + " · Удалено " + removed.size;
+      } else {
+        const next = reviewable.reduce((earliest, word) =>
+          Math.min(earliest, reviewRecord(word)?.dueAt ?? Infinity), Infinity);
+        title.textContent = "Пока нет карточек на повторение.";
+        summary.textContent = Number.isFinite(next)
+          ? "Ближайшее повторение " + dateFormat.format(next) + "."
+          : "Можно повторить все слова сейчас.";
+      }
       if (focus) {
-        byId(getWords().length ? "review-complete-title" : "review-empty-title")
+        byId(reviewable.length ? "review-complete-title" : "review-empty-title")
           .focus({preventScroll: true});
       }
     }
@@ -204,58 +307,73 @@ function createVocabularyCards({getWords, saveWords, focusEditor}) {
 
   function flipCard() {
     const word = currentWord();
-    if (!word || busy || drag) return;
+    if (!word || busy || pending || drag) return;
     revealed = !revealed;
     card.dataset.ready = "true";
     card.setAttribute("aria-pressed", String(revealed));
     front.setAttribute("aria-hidden", String(revealed));
     back.setAttribute("aria-hidden", String(!revealed));
-    card.setAttribute("aria-label", revealed
-      ? word.english + " — " + word.russian + ". Скрыть перевод"
-      : word.english + ". Показать перевод");
-    wrongButton.disabled = !revealed;
-    correctButton.disabled = !revealed;
+    updateButtons();
   }
 
   function finishExit(focus = false, animateNext = false) {
     if (!busy) return;
     stopMotion();
     busy = false;
+    syncQueue();
     render(focus, animateNext);
   }
 
   function answer(action) {
     const word = currentWord();
-    if (!word || busy) return;
+    if (!word || busy || pending) return false;
     if (action !== "delete" && !revealed) {
       status.textContent = "Сначала нажми на карточку и открой перевод.";
       return false;
     }
 
     if (action === "delete") {
-      const words = getWords();
-      const index = words.findIndex(saved => saved.id === word.id);
-      if (!saveWords(words.filter(saved => saved.id !== word.id))) {
-        status.textContent = "Не удалось удалить слово. Карточка осталась на месте.";
-        return false;
-      }
-      lastDeleted = {word, index};
-      removed.add(word.id);
-      undoButton.hidden = false;
-      status.textContent = "«" + word.english + "» удалено из словаря.";
-      rememberDictionary();
+      deleteCurrentWord(word);
     } else {
-      (action === "correct" ? correct : wrong).add(word.id);
-      status.textContent = action === "correct" ? "Ответ отмечен: вспомнил." : "Это слово попадёт в повторение ошибок.";
+      const recalled = action === "correct";
+      const dueAt = rememberAnswer(word, recalled);
+      (recalled ? correct : wrong).add(word.id);
+      status.textContent = dueAt === null ? "Ответ отмечен в этой подборке. Записать дату повторения не удалось."
+        : (recalled ? "Следующее повторение " + dateFormat.format(dueAt) + "."
+          : "Это слово можно повторить сегодня.");
+      moveToNextCard(action);
     }
+    return true;
+  }
 
+  async function deleteCurrentWord(word) {
+    pending = true;
+    updateButtons();
+    const deletion = await removeWord(word.id);
+    pending = false;
+    if (!deletion) {
+      refresh();
+      returnToStack();
+      updateButtons();
+      status.textContent = getWords().some(saved => saved.id === word.id)
+        ? "Не удалось удалить слово. Попробуй ещё раз." : "Слово уже удалено в другой вкладке.";
+      return;
+    }
+    lastDeleted = deletion;
+    removed.add(word.id);
+    undoButton.hidden = false;
+    status.textContent = "«" + deletion.word.english + "» удалено из словаря.";
+    moveToNextCard("delete");
+  }
+
+  function moveToNextCard(action) {
     queue.shift();
     busy = true;
-    card.setAttribute("aria-busy", "true");
-    wrongButton.disabled = true;
-    correctButton.disabled = true;
-    deleteButton.disabled = true;
-    undoButton.disabled = true;
+    updateButtons();
+    if (cardsPanel.hidden) {
+      finishExit();
+      return;
+    }
     card.dataset.exit = action;
     stage.dataset.exiting = "true";
 
@@ -277,25 +395,26 @@ function createVocabularyCards({getWords, saveWords, focusEditor}) {
       },
       {...end, offset: 1}
     ], 520, () => finishExit(!cardsPanel.hidden, true));
-    return true;
   }
 
-  function undoDelete() {
-    if (!lastDeleted || busy) return;
-    const words = [...getWords()];
-    const {word, index} = lastDeleted;
-    if (words.some(saved => saved.id === word.id)) return;
-    words.splice(Math.min(index, words.length), 0, word);
-    if (!saveWords(words)) {
-      status.textContent = "Не удалось вернуть слово. Попробуй ещё раз.";
+  async function undoDelete() {
+    if (!lastDeleted || busy || pending) return;
+    const deletion = lastDeleted;
+    pending = true;
+    updateButtons();
+    const restored = await restoreWord(deletion);
+    pending = false;
+    if (!restored) {
+      updateButtons();
+      status.textContent = "Не удалось вернуть слово. Проверь, есть ли уже такая пара.";
       return;
     }
+    const {word} = deletion;
     removed.delete(word.id);
-    queue.unshift(word.id);
+    if (!queue.includes(word.id)) queue.unshift(word.id);
     lastDeleted = null;
     undoButton.hidden = true;
-    rememberDictionary();
-    render(true);
+    render(!cardsPanel.hidden);
     status.textContent = "«" + word.english + "» возвращено в словарь и в карточки.";
   }
 
@@ -325,7 +444,7 @@ function createVocabularyCards({getWords, saveWords, focusEditor}) {
   }
 
   function startDrag(event) {
-    if (busy || !currentWord() || !event.isPrimary || event.button !== 0) return;
+    if (busy || pending || !currentWord() || !event.isPrimary || event.button !== 0) return;
     suppressClick = false;
     const base = readPose();
     stopMotion();
@@ -423,13 +542,27 @@ function createVocabularyCards({getWords, saveWords, focusEditor}) {
     focusEditor();
   });
   byId("review-restart").addEventListener("click", () => {
-    startReview();
+    if (pending) return;
+    startReview(reviewableWords().map(word => word.id));
     status.textContent = "Начата новая подборка.";
     card.focus({preventScroll: true});
   });
   byId("review-retry").addEventListener("click", () => {
+    if (pending) return;
     startReview([...wrong]);
     status.textContent = "Повторяем слова, которые не удалось вспомнить.";
     card.focus({preventScroll: true});
   });
+  directionSelect.addEventListener("change", () => {
+    try { localStorage.setItem(directionKey, directionSelect.value); }
+    catch { /* Направление меняется в этой вкладке. */ }
+    startReview();
+    status.textContent = "";
+  });
+  window.addEventListener("focus", () => refresh());
+  window.addEventListener("storage", event => {
+    if (event.key?.startsWith(reviewKeyPrefix)) refresh();
+  });
+
+  return {refresh};
 }

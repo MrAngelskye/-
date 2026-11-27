@@ -1,0 +1,211 @@
+import {DatabaseSync} from "node:sqlite";
+import {mkdir} from "node:fs/promises";
+import {dirname} from "node:path";
+import {randomBytes, scrypt, timingSafeEqual, createHash} from "node:crypto";
+import {promisify} from "node:util";
+
+const deriveKey = promisify(scrypt);
+const passwordOptions = {N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024};
+const passwordScheme = "scrypt-n32768-r8-p3";
+const sessionSeconds = 7 * 24 * 60 * 60;
+const cookieName = "stackphrase_session";
+
+class AuthError extends Error {
+  constructor(status, message, field = "") {
+    super(message);
+    this.status = status;
+    this.field = field;
+  }
+}
+
+function sendJson(response, status, value) {
+  response.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+  });
+  response.end(JSON.stringify(value));
+}
+
+async function readCredentials(request) {
+  const limit = 4096;
+  if (Number(request.headers["content-length"]) > limit) {
+    request.resume();
+    throw new AuthError(413, "Форма слишком большая.");
+  }
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request.iterator({destroyOnReturn: false})) {
+    size += chunk.length;
+    if (size > limit) {
+      request.resume();
+      throw new AuthError(413, "Форма слишком большая.");
+    }
+    chunks.push(chunk);
+  }
+  let body;
+  try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+  catch { throw new AuthError(400, "Не удалось прочитать логин и пароль."); }
+  if (!body || typeof body !== "object" || Array.isArray(body)
+      || typeof body.login !== "string" || typeof body.password !== "string") {
+    throw new AuthError(400, "Укажи логин и пароль.");
+  }
+  const login = body.login.normalize("NFKC").trim();
+  const loginLength = login.length;
+  if (loginLength < 3 || loginLength > 32 || !/^[\p{L}\p{N}_.-]+$/u.test(login)) {
+    throw new AuthError(400, "Логин — от 3 до 32 букв, цифр, точек, дефисов или знаков подчёркивания.", "login");
+  }
+  const passwordLength = body.password.length;
+  if (passwordLength < 8 || passwordLength > 128) {
+    throw new AuthError(400, "Пароль — от 8 до 128 символов.", "password");
+  }
+  return {login, loginKey: login.toLowerCase(), password: body.password};
+}
+
+function sessionToken(request) {
+  const cookie = request.headers.cookie?.split(";").map(part => part.trim())
+    .find(part => part.startsWith(cookieName + "="));
+  const token = cookie?.slice(cookieName.length + 1) || "";
+  return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : "";
+}
+
+function tokenHash(token) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+function cookieValue(token, maxAge, secure) {
+  return `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
+}
+
+export async function createAuthHandler(databasePath) {
+  await mkdir(dirname(databasePath), {recursive: true});
+  const db = new DatabaseSync(databasePath);
+  db.exec(`
+    PRAGMA foreign_keys = ON;
+    PRAGMA journal_mode = WAL;
+    PRAGMA busy_timeout = 5000;
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY,
+      login TEXT NOT NULL,
+      login_key TEXT NOT NULL UNIQUE,
+      password_salt TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      password_scheme TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
+  `);
+
+  const findUser = db.prepare("SELECT * FROM users WHERE login_key = ?");
+  const insertUser = db.prepare("INSERT INTO users (login, login_key, password_salt, password_hash, password_scheme, created_at) VALUES (?, ?, ?, ?, ?, ?)");
+  const insertSession = db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)");
+  const deleteSession = db.prepare("DELETE FROM sessions WHERE token_hash = ?");
+  const deleteExpired = db.prepare("DELETE FROM sessions WHERE expires_at <= ?");
+  const findSession = db.prepare("SELECT users.login FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?");
+  const attempts = new Map();
+  const unknownSalt = randomBytes(16);
+
+  function limitAttempts(request) {
+    const address = request.socket.remoteAddress;
+    const now = Date.now();
+    const recent = (attempts.get(address) || []).filter(time => now - time < 60000);
+    if (recent.length >= 20) throw new AuthError(429, "Слишком много попыток. Повтори через минуту.");
+    recent.push(now);
+    attempts.set(address, recent);
+  }
+
+  function createSession(request, userId) {
+    const token = randomBytes(32).toString("base64url");
+    deleteExpired.run(Date.now());
+    const previous = sessionToken(request);
+    if (previous) deleteSession.run(tokenHash(previous));
+    insertSession.run(tokenHash(token), userId, Date.now() + sessionSeconds * 1000);
+    return token;
+  }
+
+  async function handle(request, response, url, origin) {
+    if (url.pathname !== "/auth-api" && !url.pathname.startsWith("/auth-api/")) return false;
+    try {
+      if (url.pathname === "/auth-api/session" && request.method === "GET") {
+        const token = sessionToken(request);
+        const user = token ? findSession.get(tokenHash(token), Date.now()) : null;
+        sendJson(response, 200, {user: user ? {login: user.login} : null});
+        return true;
+      }
+      if (!["/auth-api/register", "/auth-api/login", "/auth-api/logout"].includes(url.pathname)) {
+        throw new AuthError(404, "Такого действия с аккаунтом нет.");
+      }
+      if (request.method !== "POST") throw new AuthError(405, "Отправь форму со страницы сайта.");
+      if (request.headers.origin !== origin) throw new AuthError(403, "Открой форму через сервер сайта.");
+      if (request.headers["content-type"]?.split(";")[0].trim() !== "application/json") {
+        throw new AuthError(415, "Не удалось прочитать форму. Обнови страницу и попробуй ещё раз.");
+      }
+      const secure = origin.startsWith("https:");
+      if (url.pathname === "/auth-api/logout") {
+        request.resume();
+        const token = sessionToken(request);
+        if (token) deleteSession.run(tokenHash(token));
+        response.setHeader("Set-Cookie", cookieValue("", 0, secure));
+        sendJson(response, 200, {user: null});
+        return true;
+      }
+
+      const input = await readCredentials(request);
+      limitAttempts(request);
+      if (url.pathname === "/auth-api/register") {
+        if (findUser.get(input.loginKey)) throw new AuthError(409, "Этот логин уже занят. Выбери другой.", "login");
+        const salt = randomBytes(16);
+        const key = await deriveKey(input.password, salt, 64, passwordOptions);
+        let token;
+        db.exec("BEGIN IMMEDIATE");
+        try {
+          // Повторная проверка учитывает регистрации, завершившиеся во время хеширования.
+          if (findUser.get(input.loginKey)) throw new AuthError(409, "Этот логин уже занят. Выбери другой.", "login");
+          const saved = insertUser.run(input.login, input.loginKey, salt.toString("hex"), key.toString("hex"), passwordScheme, Date.now());
+          token = createSession(request, saved.lastInsertRowid);
+          db.exec("COMMIT");
+        } catch (error) {
+          db.exec("ROLLBACK");
+          throw error;
+        }
+        response.setHeader("Set-Cookie", cookieValue(token, sessionSeconds, secure));
+        sendJson(response, 201, {user: {login: input.login}});
+        return true;
+      }
+
+      const user = findUser.get(input.loginKey);
+      const salt = user ? Buffer.from(user.password_salt, "hex") : unknownSalt;
+      const key = await deriveKey(input.password, salt, 64, passwordOptions);
+      const expected = user ? Buffer.from(user.password_hash, "hex") : Buffer.alloc(64);
+      if (!user || user.password_scheme !== passwordScheme || expected.length !== key.length || !timingSafeEqual(key, expected)) {
+        throw new AuthError(401, "Неверный логин или пароль.");
+      }
+      let token;
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        token = createSession(request, user.id);
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
+      response.setHeader("Set-Cookie", cookieValue(token, sessionSeconds, secure));
+      sendJson(response, 200, {user: {login: user.login}});
+    } catch (error) {
+      if (response.destroyed || response.writableEnded) return true;
+      if (error.status === 429) response.setHeader("Retry-After", "60");
+      sendJson(response, error instanceof AuthError ? error.status : 500, {
+        error: error instanceof AuthError ? error.message : "Не удалось выполнить действие. Попробуй ещё раз.",
+        ...(error instanceof AuthError && error.field ? {field: error.field} : {})
+      });
+    }
+    return true;
+  }
+
+  return {handle, close: () => db.close()};
+}

@@ -2,12 +2,24 @@
   "use strict";
 
   const STORAGE_KEY = "english.vocabulary.v1";
+  const AUTO_KEY = "english.vocabulary.auto-translate";
   const {cleanText, maxEntryLength: MAX_LENGTH, translate} = englishTranslation;
   const TRANSLATION_DELAY = 650;
+  const STARTER_PHRASES = [
+    ["team chat", "чат команды", "I write short updates in the team chat."],
+    ["join the call", "подключиться к звонку", "I can join the call at ten."],
+    ["send a message", "отправить сообщение", "Can you send a message to Leo?"],
+    ["set up a laptop", "настроить ноутбук", "I need to set up a laptop for our new teammate."],
+    ["check the link", "проверить ссылку", "Let's check the link before the meeting."]
+  ];
 
   const form = document.getElementById("word-form");
   const sourceInput = document.getElementById("source-word");
   const translationInput = document.getElementById("translation");
+  const contextInput = document.getElementById("word-context");
+  const autoTranslation = document.getElementById("automatic-translation");
+  const suggestionPanel = document.getElementById("translation-suggestions");
+  const suggestionList = document.getElementById("translation-option");
   const direction = document.getElementById("direction");
   const languagePair = document.getElementById("language-pair");
   const translationStatus = document.getElementById("translation-status");
@@ -36,12 +48,17 @@
   let storageReadable = true;
   let words = readWords();
   let editingId = null;
+  let editedWord = null;
+  let returnDirection = null;
   let deletedWord = null;
   let translationTimer;
   let translationController;
   let translationVersion = 0;
   let translating = false;
+  let saving = false;
   let hideTranslations = false;
+  let lastSource = "";
+  let lastLanguage = null;
   const revealedWords = new Set();
   const translationCache = new Map();
 
@@ -59,7 +76,7 @@
     storageWarning.hidden = false;
   }
 
-  function showListMessage(message, canUndo = false) {
+  function showListMessage(message, canUndo = Boolean(deletedWord)) {
     listMessage.hidden = false;
     listStatus.textContent = message;
     undoButton.hidden = !canUndo;
@@ -79,6 +96,7 @@
   function readWords() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
+      storageReadable = true;
       if (!saved) return [];
 
       const parsed = JSON.parse(saved);
@@ -114,28 +132,63 @@
     }
   }
 
+  async function changeWords(change) {
+    function apply() {
+      const latest = readWords();
+      if (!storageReadable) return false;
+      const next = change(latest);
+      if (!next || !writeWords(next)) return false;
+      renderWords();
+      return true;
+    }
+
+    // Одна вкладка сохраняет изменения раньше, чем другая прочитает словарь для записи.
+    if (!globalThis.navigator?.locks?.request) return apply();
+    try {
+      return await navigator.locks.request(STORAGE_KEY, apply);
+    } catch {
+      showStorageWarning("Не удалось сохранить словарь. Попробуй ещё раз.");
+      return false;
+    }
+  }
+
+  function newWordId() {
+    return globalThis.crypto?.randomUUID?.()
+      || Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+
+  function samePair(word, english, russian) {
+    return normalize(word.english) === normalize(english) && normalize(word.russian) === normalize(russian);
+  }
+
   function sourceLanguage() {
     const text = cleanText(sourceInput.value);
-    if (!/[a-zа-яё]/i.test(text)) return null;
+    const latin = /\p{Script=Latin}/u.test(text);
+    const cyrillic = /\p{Script=Cyrillic}/u.test(text);
+    if (!latin && !cyrillic) return null;
     if (direction.value !== "auto") return direction.value;
-    return /[а-яё]/i.test(text) ? "ru" : "en";
+    if (latin && cyrillic) return null;
+    return cyrillic ? "ru" : "en";
   }
 
   function updateDirection() {
-    const language = sourceLanguage() || (direction.value === "ru" ? "ru" : "en");
-    languagePair.textContent = language === "ru" ? "RU → EN" : "EN → RU";
-    sourceInput.lang = language;
-    translationInput.lang = language === "ru" ? "en" : "ru";
+    const language = sourceLanguage();
+    languagePair.textContent = language ? (language === "ru" ? "RU → EN" : "EN → RU") : "";
+    sourceInput.lang = language || "";
+    translationInput.lang = language ? (language === "ru" ? "en" : "ru") : "";
   }
 
   function updateButtons() {
     const source = cleanText(sourceInput.value);
     const translation = cleanText(translationInput.value);
-    translateButton.disabled = !source || translating || !sourceLanguage();
-    saveButton.disabled = !storageReadable || translating
+    const language = sourceLanguage();
+    translateButton.disabled = !language || translating || saving || source.length > MAX_LENGTH;
+    saveButton.disabled = !storageReadable || translating || saving || !language
       || !source || !translation
       || source.length > MAX_LENGTH || translation.length > MAX_LENGTH;
-    editor.setAttribute("aria-busy", String(translating));
+    sourceInput.readOnly = translationInput.readOnly = contextInput.readOnly = saving;
+    direction.disabled = cancelButton.disabled = saving;
+    editor.setAttribute("aria-busy", String(translating || saving));
   }
 
   function cancelTranslation() {
@@ -146,47 +199,106 @@
     translating = false;
   }
 
-  function scheduleTranslation() {
-    cancelTranslation();
-    translationInput.value = "";
-    updateDirection();
-    updateButtons();
+  function clearSuggestions() {
+    suggestionPanel.hidden = true;
+    suggestionList.replaceChildren();
+  }
 
+  function showSuggestions(values, targetLanguage, label) {
+    document.getElementById("suggestion-label").textContent = label;
+    suggestionList.lang = targetLanguage;
+    suggestionList.replaceChildren(...values.map(value => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      return option;
+    }));
+    suggestionPanel.hidden = false;
+  }
+
+  function trackSource() {
+    lastSource = normalize(sourceInput.value);
+    lastLanguage = sourceLanguage();
+  }
+
+  function sourceChanged() {
+    const previousSource = lastSource;
+    const previousLanguage = lastLanguage;
+    trackSource();
+    if (lastSource === previousSource && lastLanguage === previousLanguage) return;
+
+    cancelTranslation();
+    clearSuggestions();
+    if (lastSource !== previousSource
+        || (lastLanguage && previousLanguage && lastLanguage !== previousLanguage)) {
+      translationInput.value = "";
+    }
+    updateDirection();
+    scheduleTranslation();
+  }
+
+  function scheduleTranslation() {
+    updateButtons();
     if (!cleanText(sourceInput.value)) {
       showTranslationStatus("Можно сразу ввести свой перевод.");
       return;
     }
 
     if (!sourceLanguage()) {
-      showTranslationStatus("Введи слово на русском или английском.", "error");
+      const text = sourceInput.value;
+      const mixed = /\p{Script=Latin}/u.test(text) && /\p{Script=Cyrillic}/u.test(text);
+      showTranslationStatus(mixed ? "В тексте оба языка. Выбери направление перевода."
+        : "Введи слово на русском или английском.", "error");
       return;
     }
 
+    if (cleanText(translationInput.value)) {
+      showTranslationStatus("Проверь перевод перед сохранением.");
+      return;
+    }
+    if (!autoTranslation.checked) {
+      showTranslationStatus("Автоподсказка выключена. Можно ввести перевод вручную.");
+      return;
+    }
     showTranslationStatus("Подбираю перевод…");
-    translationTimer = setTimeout(translateWord, TRANSLATION_DELAY);
+    translationTimer = setTimeout(() => translateWord(), TRANSLATION_DELAY);
   }
 
-  function knownTranslation(text, language) {
+  function knownTranslations(text, language) {
     const key = normalize(text);
-    const saved = words.find(word =>
-      normalize(language === "en" ? word.english : word.russian) === key
-    );
-    if (saved) return language === "en" ? saved.russian : saved.english;
-    return translationCache.get(language + ":" + key);
+    const sourceField = language === "en" ? "english" : "russian";
+    const targetField = language === "en" ? "russian" : "english";
+    const found = new Map();
+    for (const word of words) {
+      if (normalize(word[sourceField]) === key) found.set(normalize(word[targetField]), word[targetField]);
+    }
+    return [...found.values()];
   }
 
-  async function translateWord() {
+  async function translateWord(force = false) {
     cancelTranslation();
+    clearSuggestions();
     const text = cleanText(sourceInput.value);
     const language = sourceLanguage();
-    if (!text || !language) return;
+    if (!text || !language || text.length > MAX_LENGTH) return;
+    const key = language + ":" + normalize(text);
+    const targetLanguage = language === "en" ? "ru" : "en";
 
-    const existing = knownTranslation(text, language);
-    if (existing) {
-      translationInput.value = existing;
-      showTranslationStatus("Нашёл сохранённый перевод. Его можно исправить.");
-      updateButtons();
-      return;
+    if (!force) {
+      const saved = knownTranslations(text, language);
+      const cached = translationCache.get(key);
+      if (saved.length > 1) {
+        showSuggestions(saved, targetLanguage, "Сохранённые значения");
+        showTranslationStatus("У записи несколько значений. Выбери подходящее.");
+        return;
+      }
+      if (saved.length || cached) {
+        translationInput.value = saved[0] || cached;
+        showTranslationStatus(saved.length ? "Сохранённый вариант. Проверь значение в контексте."
+          : "Вариант MyMemory. Проверь значение в контексте.");
+        updateButtons();
+        return;
+      }
     }
 
     const version = translationVersion;
@@ -194,23 +306,24 @@
     translationController = controller;
     translating = true;
     updateButtons();
-    showTranslationStatus("Ищу перевод…");
+    showTranslationStatus("Запрашиваю вариант в MyMemory…");
 
     const timeout = setTimeout(() => controller.abort(), 20000);
 
     try {
-      const targetLanguage = language === "en" ? "ru" : "en";
       const translated = await translate(text, language, targetLanguage, controller.signal);
       if (version !== translationVersion) return;
 
-      translationInput.value = translated;
       if (translated.length > MAX_LENGTH) {
-        showTranslationStatus(
-          "Перевод слишком длинный. Сократи его до " + MAX_LENGTH + " символов.", "error"
-        );
+        showTranslationStatus("Подсказка слишком длинная. Введи перевод вручную.", "error");
       } else {
-        translationCache.set(language + ":" + normalize(text), translated);
-        showTranslationStatus("Готово. При желании исправь перевод.");
+        translationCache.set(key, translated);
+        if (cleanText(translationInput.value)) {
+          showSuggestions([translated], targetLanguage, "Вариант MyMemory");
+        } else {
+          translationInput.value = translated;
+        }
+        showTranslationStatus("Вариант MyMemory. Проверь значение в контексте.");
       }
     } catch (error) {
       if (version !== translationVersion) return;
@@ -275,6 +388,7 @@
       row.querySelector(".english-word").textContent = word.english;
       const translation = row.querySelector(".russian-word");
       translation.textContent = word.russian;
+      row.querySelector(".word-context").textContent = typeof word.context === "string" ? word.context : "";
       translation.id = "saved-translation-" + index;
       row.querySelector('[data-action="reveal"]').setAttribute("aria-controls", translation.id);
       updateRowTranslation(row);
@@ -293,6 +407,8 @@
     const show = !hideTranslations || revealedWords.has(row.dataset.id);
     const reveal = row.querySelector('[data-action="reveal"]');
     row.querySelector(".russian-word").hidden = !show;
+    const context = row.querySelector(".word-context");
+    context.hidden = !show || !context.textContent;
     reveal.hidden = !hideTranslations;
     reveal.setAttribute("aria-expanded", String(show));
     reveal.textContent = show ? "Скрыть перевод" : "Показать перевод";
@@ -314,9 +430,15 @@
 
   function resetEditor() {
     cancelTranslation();
+    clearSuggestions();
     editingId = null;
+    editedWord = null;
     sourceInput.value = "";
     translationInput.value = "";
+    contextInput.value = "";
+    if (returnDirection) direction.value = returnDirection;
+    returnDirection = null;
+    trackSource();
     editorTitle.textContent = "Новое слово";
     saveButton.replaceChildren(
       document.createTextNode("Добавить слово "),
@@ -330,9 +452,9 @@
     updateButtons();
   }
 
-  function saveWord(event) {
+  async function saveWord(event) {
     event.preventDefault();
-    if (!form.reportValidity() || translating || !storageReadable) return;
+    if (!form.reportValidity() || translating || saving || !storageReadable) return;
 
     const source = cleanText(sourceInput.value);
     const translation = cleanText(translationInput.value);
@@ -346,49 +468,59 @@
 
     const english = language === "en" ? source : translation;
     const russian = language === "en" ? translation : source;
-    const duplicate = words.some(word => word.id !== editingId
-      && normalize(word.english) === normalize(english)
-      && normalize(word.russian) === normalize(russian));
-
-    if (duplicate) {
-      showTranslationStatus("Такая пара уже есть в словаре.", "error");
-      return;
-    }
-
-    const wasEditing = Boolean(editingId);
-    if (editingId && !words.some(word => word.id === editingId)) {
-      showTranslationStatus("Это слово уже удалено. Отмени редактирование.", "error");
-      return;
-    }
-
+    const context = cleanText(contextInput.value);
     const word = {
-      id: editingId || (globalThis.crypto?.randomUUID?.()
-        || Date.now().toString(36) + Math.random().toString(36).slice(2)),
+      id: editingId || newWordId(),
       english,
-      russian
+      russian,
+      ...(context && {context}),
+      revision: editedWord && samePair(editedWord, english, russian) ? editedWord.revision : newWordId()
     };
-    const nextWords = editingId
-      ? words.map(saved => saved.id === editingId ? word : saved)
-      : [word, ...words];
-
-    if (!writeWords(nextWords)) return;
+    const previous = editedWord;
+    saving = true;
+    updateButtons();
+    const saved = await changeWords(latest => {
+      if (latest.some(entry => entry.id !== word.id && samePair(entry, english, russian))) {
+        showTranslationStatus("Такая пара уже есть в словаре.", "error");
+        return null;
+      }
+      const current = latest.find(entry => entry.id === word.id);
+      if (previous && (!current || current.english !== previous.english
+          || current.russian !== previous.russian || current.context !== previous.context)) {
+        showTranslationStatus("Эта запись изменилась в другой вкладке. Открой её заново.", "error");
+        return null;
+      }
+      return previous ? latest.map(entry => entry.id === word.id ? word : entry) : [word, ...latest];
+    });
+    saving = false;
+    if (!saved) {
+      updateButtons();
+      return;
+    }
 
     searchInput.value = "";
     renderWords();
     resetEditor();
-    showListMessage(wasEditing ? "Изменения сохранены." : "Слово добавлено.");
+    cards.refresh();
+    showListMessage(previous ? "Изменения сохранены." : "Слово добавлено.");
     sourceInput.focus();
   }
 
   function editWord(id) {
+    if (saving) return;
     const word = words.find(saved => saved.id === id);
     if (!word) return;
 
     cancelTranslation();
+    clearSuggestions();
+    if (!returnDirection) returnDirection = direction.value;
     editingId = id;
+    editedWord = word;
     direction.value = "en";
     sourceInput.value = word.english;
     translationInput.value = word.russian;
+    contextInput.value = typeof word.context === "string" ? word.context : "";
+    trackSource();
     editorTitle.textContent = "Изменить слово";
     saveButton.textContent = "Сохранить изменения";
     cancelButton.hidden = false;
@@ -399,36 +531,78 @@
     sourceInput.focus();
   }
 
-  function deleteWord(id) {
-    const index = words.findIndex(word => word.id === id);
-    if (index === -1) return;
-
-    const removed = words[index];
-    if (!writeWords(words.filter(word => word.id !== id))) return;
-
-    deletedWord = {word: removed, index};
+  async function removeWord(id) {
+    let removed;
+    const saved = await changeWords(latest => {
+      const index = latest.findIndex(word => word.id === id);
+      if (index === -1) return null;
+      removed = {word: latest[index], index};
+      return latest.filter(word => word.id !== id);
+    });
+    if (!saved) return null;
     if (editingId === id) resetEditor();
-    renderWords();
+    return removed;
+  }
+
+  function restoreWord({word, index}) {
+    return changeWords(latest => {
+      if (latest.some(entry => entry.id === word.id)) return latest;
+      if (latest.some(entry => samePair(entry, word.english, word.russian))) return null;
+      const restored = [...latest];
+      restored.splice(Math.min(index, restored.length), 0, word);
+      return restored;
+    });
+  }
+
+  async function deleteWord(id) {
+    const removed = await removeWord(id);
+    if (!removed) return;
+    deletedWord = removed;
+    cards.refresh();
     showListMessage("Слово удалено.", true);
- 
-    const nextRow = list.children[Math.min(index, list.children.length - 1)];
+
+    const nextRow = list.children[Math.min(removed.index, list.children.length - 1)];
     if (nextRow) nextRow.querySelector('[data-action="edit"]').focus();
     else searchInput.focus();
   }
 
-  function undoDelete() {
+  async function undoDelete() {
     if (!deletedWord) return;
-    const nextWords = [...words];
-    nextWords.splice(Math.min(deletedWord.index, nextWords.length), 0, deletedWord.word);
-    if (!writeWords(nextWords)) return;
-
-    deletedWord = null;
-    renderWords();
+    const pending = deletedWord;
+    if (!await restoreWord(pending)) {
+      showListMessage("Не удалось вернуть слово. Проверь, есть ли уже такая пара.");
+      return;
+    }
+    if (deletedWord === pending) deletedWord = null;
+    cards.refresh();
     showListMessage("Слово возвращено.");
   }
 
-  sourceInput.addEventListener("input", scheduleTranslation);
-  direction.addEventListener("change", scheduleTranslation);
+  async function addStarterWords() {
+    let added = 0;
+    const saved = await changeWords(latest => {
+      const newEntries = STARTER_PHRASES.filter(([english, russian]) =>
+        !latest.some(word => samePair(word, english, russian)))
+        .map(([english, russian, context]) => ({id: newWordId(), english, russian, context}));
+      added = newEntries.length;
+      return added ? [...newEntries, ...latest] : latest;
+    });
+    if (!saved) return;
+    cards.refresh(added ? "Рабочие фразы добавлены." : "");
+    showListMessage(added ? "Рабочие фразы добавлены." : "Эти фразы уже есть в словаре.");
+  }
+
+  try { autoTranslation.checked = localStorage.getItem(AUTO_KEY) !== "off"; }
+  catch { /* Переключатель работает до закрытия страницы. */ }
+  autoTranslation.addEventListener("change", () => {
+    try { localStorage.setItem(AUTO_KEY, autoTranslation.checked ? "on" : "off"); }
+    catch { /* Значение остаётся доступно в этой вкладке. */ }
+    cancelTranslation();
+    clearSuggestions();
+    scheduleTranslation();
+  });
+  sourceInput.addEventListener("input", sourceChanged);
+  direction.addEventListener("change", sourceChanged);
   translationInput.addEventListener("input", () => {
     cancelTranslation();
     showTranslationStatus(
@@ -436,7 +610,14 @@
     );
     updateButtons();
   });
-  translateButton.addEventListener("click", translateWord);
+  translateButton.addEventListener("click", () => translateWord(true));
+  document.getElementById("use-translation").addEventListener("click", () => {
+    translationInput.value = suggestionList.value;
+    clearSuggestions();
+    showTranslationStatus("Вариант подставлен. Его можно исправить.");
+    updateButtons();
+    translationInput.focus();
+  });
   form.addEventListener("submit", saveWord);
   cancelButton.addEventListener("click", () => {
     resetEditor();
@@ -453,6 +634,9 @@
     renderWords();
   });
   undoButton.addEventListener("click", undoDelete);
+  for (const button of document.querySelectorAll("[data-add-starter]")) {
+    button.addEventListener("click", addStarterWords);
+  }
   list.addEventListener("click", event => {
     const button = event.target.closest("button[data-action]");
     if (!button) return;
@@ -473,22 +657,40 @@
     if (!english || !russian || english.length > MAX_LENGTH || russian.length > MAX_LENGTH
         || !/[a-z]/i.test(english) || !/[а-яё]/i.test(russian)) return;
 
+    returnDirection = direction.value;
     direction.value = "en";
     sourceInput.value = english;
     translationInput.value = russian;
+    contextInput.value = cleanText(params.get("context") || params.get("reading-context") || "").slice(0, 240);
+    trackSource();
     showTranslationStatus("Из Reading. Проверь перевод и добавь запись в словарь.");
     sourceInput.focus();
     history.replaceState(history.state, "", location.href.split("#")[0]);
   }
 
-  createVocabularyCards({
+  const cards = createVocabularyCards({
     getWords: () => words,
-    saveWords: nextWords => {
-      if (!writeWords(nextWords)) return false;
-      renderWords();
-      return true;
-    },
+    removeWord,
+    restoreWord,
     focusEditor: () => sourceInput.focus()
+  });
+
+  window.addEventListener("storage", event => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    const latest = readWords();
+    if (!storageReadable) {
+      updateButtons();
+      return;
+    }
+    words = latest;
+    storageWarning.hidden = true;
+    if (deletedWord && words.some(word => word.id === deletedWord.word.id)) {
+      deletedWord = null;
+      undoButton.hidden = true;
+    }
+    renderWords();
+    cards.refresh();
+    updateButtons();
   });
 
   renderWords();

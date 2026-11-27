@@ -21,6 +21,9 @@
   const checkButton = byId("check-reading");
   const retryButton = byId("retry-reading");
   const storageNote = byId("reading-storage-note");
+  const history = byId("reading-history");
+  const nextPractice = byId("reading-next");
+  const nextPracticeLink = byId("reading-next-link");
 
   const progress = readProgress();
   let lesson;
@@ -29,6 +32,7 @@
   let translationController;
   let selectionPointer = null;
   let selectionTimer;
+  let saveNumber = 0;
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -52,11 +56,12 @@
         });
         const checked = entry.checked === true && answers.every(answer => answer !== null);
         const lastScore = checked ? scoreAnswers(item, answers) : entry.lastScore;
+        const validScore = score => Number.isInteger(score) && score >= 0 && score <= answers.length;
         progress.lessons[item.id] = {
           answers,
           checked,
-          lastScore: Number.isInteger(lastScore) && lastScore >= 0 && lastScore <= answers.length
-            ? lastScore : null
+          lastScore: validScore(lastScore) ? lastScore : null,
+          firstScore: validScore(entry.firstScore) ? entry.firstScore : null
         };
       }
     } catch {
@@ -65,13 +70,52 @@
     return progress;
   }
 
-  function saveProgress() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-      storageNote.hidden = true;
-    } catch {
-      storageNote.hidden = false;
+  function saveProgress({opened = false, finished = false} = {}) {
+    const lessonId = lesson.id;
+    const current = attempt;
+    const snapshot = {...current, answers: [...current.answers]};
+    const pendingSave = ++saveNumber;
+
+    function write() {
+      const latest = readProgress();
+      const saved = latest.lessons[lessonId];
+      if (opened && saved) {
+        Object.assign(snapshot, saved);
+      } else if (saved?.lastScore != null) {
+        snapshot.firstScore = saved.firstScore;
+        if (!finished) snapshot.lastScore = saved.lastScore;
+      }
+
+      latest.lastLesson = lessonId;
+      latest.lessons[lessonId] = snapshot;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(latest));
+        storageNote.hidden = true;
+      } catch {
+        storageNote.hidden = false;
+        return;
+      }
+
+      if (pendingSave !== saveNumber) return;
+      Object.assign(progress.lessons, latest.lessons);
+      if (!lesson) {
+        renderCatalog();
+      } else if (attempt === current) {
+        progress.lessons[lessonId] = current;
+        if (opened && saved) {
+          Object.assign(current, snapshot);
+          renderQuiz();
+        } else {
+          current.firstScore = snapshot.firstScore;
+          current.lastScore = snapshot.lastScore;
+          renderAttemptSummary();
+        }
+      }
     }
+
+    const locks = globalThis.navigator?.locks;
+    if (locks) locks.request(STORAGE_KEY, write).catch(write);
+    else write();
   }
 
   function scoreAnswers(item, answers) {
@@ -87,12 +131,10 @@
       resumeLink.textContent = progress.lessons[recent.id]?.checked ? "Вернуться к тексту" : "Продолжить чтение";
     }
 
-    readingLessons.forEach((item, index) => {
+    readingLessons.forEach((item) => {
       const entry = progress.lessons[item.id];
       const link = element("a", undefined, "lesson-link");
       link.href = "#" + item.id;
-      const number = element("span", String(index + 1).padStart(2, "0"), "lesson-number");
-      number.setAttribute("aria-hidden", "true");
       const details = element("div", undefined, "lesson-details");
       const title = element("h3", item.title);
       title.lang = "en";
@@ -103,9 +145,9 @@
       );
       let status = "Открыть текст";
       if (entry) {
-        status = entry.lastScore === null ? "Начато" : "Пройдено · " + entry.lastScore + "/" + item.questions.length;
+        status = entry.lastScore === null ? "Начато" : "Последний результат · " + entry.lastScore + "/" + item.questions.length;
       }
-      link.append(number, details, element("span", status + " →", "lesson-status"));
+      link.append(details, element("span", status + " →", "lesson-status"));
       const row = element("li");
       row.append(link);
       lessonList.append(row);
@@ -128,15 +170,26 @@
     word?.focus();
   }
 
-  function showTranslatedText(source, translation) {
+  function showTranslatedText(request, translation) {
     noteText.textContent = translation;
     if (translation.length > maxEntryLength) {
       noteText.textContent += " Для сохранения выдели более короткий отрывок.";
       return;
     }
-    const query = new URLSearchParams({"reading-en": source, "reading-ru": translation});
+    const query = new URLSearchParams({"reading-en": request.text, "reading-ru": translation});
+    if (request.word) query.set("context", wordContext(request));
     saveWordLink.href = "../vocabulary/vocabulary.html#" + query;
     saveWordLink.hidden = false;
+  }
+
+  function wordContext({paragraph, word}) {
+    const limit = 240;
+    const text = paragraph.textContent;
+    if (text.length <= limit) return cleanText(text);
+
+    const center = Number(word.dataset.offset) + word.textContent.length / 2;
+    const start = Math.max(0, Math.min(text.length - limit, Math.floor(center - limit / 2)));
+    return cleanText(text.slice(start, start + limit));
   }
 
   async function showTranslation(request) {
@@ -158,7 +211,7 @@
     const known = (word && Object.hasOwn(lesson.words, key) ? lesson.words[key] : null)
       || translationCache.get(key);
     if (known) {
-      showTranslatedText(text, known);
+      showTranslatedText(request, known);
       return;
     }
 
@@ -170,7 +223,7 @@
       const result = await translate(text, "en", "ru", controller.signal);
       if (activeTranslation !== request || controller.signal.aborted) return;
       translationCache.set(key, result);
-      showTranslatedText(text, result);
+      showTranslatedText(request, result);
     } catch (error) {
       if (activeTranslation !== request) return;
       noteText.textContent = error.message === "quota"
@@ -249,6 +302,7 @@
         paragraph.append(text.slice(offset, match.index));
         const word = element("span", match[0], "word-trigger");
         if (Object.hasOwn(lesson.words, match[0].toLowerCase())) word.classList.add("word-trigger--known");
+        word.dataset.offset = match.index;
         word.tabIndex = offset === 0 ? 0 : -1;
         word.setAttribute("role", "button");
         word.setAttribute("aria-expanded", "false");
@@ -269,6 +323,7 @@
   }
 
   function renderQuiz() {
+    byId("quiz-instruction").textContent = lesson.strategy || "Выбери по одному ответу на каждый вопрос.";
     questions.replaceChildren();
     lesson.questions.forEach((question, index) => {
       const group = element("fieldset", undefined, "question");
@@ -305,9 +360,21 @@
 
     checkButton.hidden = attempt.checked;
     retryButton.hidden = !attempt.checked;
+    renderAttemptSummary();
+  }
+
+  function renderAttemptSummary() {
     quizMessage.textContent = attempt.checked
       ? "Верных ответов — " + attempt.lastScore + " из " + lesson.questions.length + "."
       : "";
+    history.hidden = attempt.lastScore === null;
+    if (!history.hidden) {
+      const total = lesson.questions.length;
+      const first = attempt.firstScore === null ? "" : "Первая попытка — " + attempt.firstScore + "/" + total + ". ";
+      history.textContent = first + "Последний результат — " + attempt.lastScore + "/" + total + ".";
+    }
+    nextPractice.hidden = !lesson.nextPractice || attempt.lastScore === null;
+    if (!nextPractice.hidden) nextPracticeLink.href = "#" + lesson.nextPractice;
   }
 
   function showView(focus = false) {
@@ -325,13 +392,14 @@
     attempt = progress.lessons[lesson.id] ??= {
       answers: lesson.questions.map(() => null),
       checked: false,
-      lastScore: null
+      lastScore: null,
+      firstScore: null
     };
     progress.lastLesson = lesson.id;
-    saveProgress();
     renderPassage();
     renderQuiz();
     if (focus) passageTitle.focus();
+    saveProgress({opened: true});
   }
 
   passage.addEventListener("click", event => {
@@ -371,6 +439,7 @@
     if (event.key === "Escape" && activeTranslation) dismissWordNote();
   });
   byId("close-word-note").addEventListener("click", dismissWordNote);
+  byId("go-to-reading-quiz").addEventListener("click", () => byId("quiz-title").focus());
   retryTranslation.addEventListener("click", () => showTranslation({...activeTranslation}));
   form.addEventListener("change", event => {
     const input = event.target;
@@ -388,9 +457,11 @@
       form.querySelector('[name="question-' + missing + '"]').focus();
       return;
     }
-    attempt.lastScore = scoreAnswers(lesson, attempt.answers);
+    const score = scoreAnswers(lesson, attempt.answers);
+    if (attempt.lastScore === null) attempt.firstScore = score;
+    attempt.lastScore = score;
     attempt.checked = true;
-    saveProgress();
+    saveProgress({finished: true});
     renderQuiz();
     retryButton.focus();
   });
