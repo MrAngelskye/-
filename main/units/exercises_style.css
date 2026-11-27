@@ -1,4 +1,4 @@
-@import url("./assets/fonts/fonts.css");
+@import url("../assets/fonts/fonts.css");
 
 :root {
     --night: #051f20;
@@ -34,7 +34,9 @@ a {
 }
 
 a:focus-visible,
+.unit-button:focus-visible,
 input:focus-visible,
+textarea:focus-visible,
 .table-scroll:focus-visible {
     outline: 2px solid var(--sage);
     outline-offset: 3px;
@@ -128,6 +130,26 @@ h2 {
     margin: 0 0 22px;
     font-size: clamp(1.55rem, 3.4vw, 2.3rem);
     line-height: 1.2;
+}
+
+.unit-parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.unit-parts a {
+    padding: 7px 14px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--sage);
+}
+
+.unit-parts a:hover,
+.unit-parts a[aria-current="page"] {
+    border-color: var(--sage);
+    color: var(--mint);
 }
 
 .reading-section > p:not(.eyebrow) {
@@ -245,6 +267,12 @@ h2 {
     cursor: text;
 }
 
+.translation-gloss {
+    display: block;
+    color: var(--sage);
+    font-weight: 400;
+}
+
 .answer-group {
     display: flex;
     align-items: center;
@@ -252,7 +280,8 @@ h2 {
     min-width: 0;
 }
 
-.answer {
+.answer,
+.response {
     width: 100%;
     min-width: 0;
     min-height: 42px;
@@ -267,7 +296,9 @@ h2 {
 }
 
 .answer:hover,
-.answer:focus {
+.answer:focus,
+.response:hover,
+.response:focus {
     border-color: var(--sage);
 }
 
@@ -321,30 +352,115 @@ h2 {
     flex: 1;
 }
 
+.response {
+    display: block;
+}
+
+textarea.response {
+    resize: vertical;
+}
+
+.response-label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.writing-response {
+    margin-top: 20px;
+}
+
+.question-list {
+    margin: 0;
+    padding-left: 25px;
+}
+
+.question-list li {
+    padding: 14px 0 14px 4px;
+    overflow-wrap: anywhere;
+}
+
+.question-list li + li {
+    border-top: 1px solid var(--line);
+}
+
+.question-list li::marker {
+    color: var(--sage);
+    font-weight: 700;
+}
+
 .lesson-nav {
     display: flex;
-    justify-content: flex-start;
-    padding-top: 14px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 24px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--night);
+}
+
+.lesson-nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .unit-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 52px;
-    padding: 12px 22px;
+    gap: 8px;
+    width: 144px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
     border: 1px solid var(--mint);
     border-radius: 4px;
     background: var(--mint);
     color: var(--night);
-    font-size: 14px;
-    font-weight: 600;
+    cursor: pointer;
+    font: inherit;
+    line-height: 1.3;
+    text-align: center;
     transition: background-color 180ms, border-color 180ms;
 }
 
 .unit-button:hover {
     border-color: var(--sage);
     background: var(--sage);
+}
+
+.unit-button:active {
+    transform: translateY(1px);
+}
+
+.unit-button-secondary {
+    border-color: var(--line);
+    background: transparent;
+    color: var(--mint);
+}
+
+.unit-button-secondary:hover {
+    border-color: var(--sage);
+    background: var(--surface);
+}
+
+.unit-button-next {
+    margin-left: auto;
+}
+
+@media (max-width: 520px) {
+    .lesson-nav-links,
+    .unit-button-next {
+        width: 100%;
+    }
+
+    .lesson-nav-links .unit-button {
+        flex: 1;
+        width: auto;
+    }
 }
 
 .footer {
