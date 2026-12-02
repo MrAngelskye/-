@@ -177,6 +177,7 @@
       return;
     }
     const query = new URLSearchParams({"reading-en": request.text, "reading-ru": translation});
+    query.set("reading-location", lesson.id + "/" + request.paragraph.id);
     if (request.word) query.set("context", wordContext(request));
     saveWordLink.href = "../vocabulary/vocabulary.html#" + query;
     saveWordLink.hidden = false;
@@ -253,7 +254,6 @@
     const range = selection.getRangeAt(0);
     if (!passage.contains(range.startContainer) || !passage.contains(range.endContainer)) return null;
 
-    // Берём только строки урока, даже если выделение пересекает открытую подсказку.
     const parts = [];
     let lastParagraph;
     for (const paragraph of passage.querySelectorAll(".passage-paragraph")) {
@@ -378,7 +378,8 @@
   }
 
   function showView(focus = false) {
-    const selected = readingLessons.find(item => "#" + item.id === location.hash);
+    const [lessonId, paragraphId] = location.hash.slice(1).split("/");
+    const selected = readingLessons.find(item => item.id === lessonId);
     lesson = selected;
     catalog.hidden = Boolean(lesson);
     lessonPanel.hidden = !lesson;
@@ -398,7 +399,9 @@
     progress.lastLesson = lesson.id;
     renderPassage();
     renderQuiz();
-    if (focus) passageTitle.focus();
+    const returnParagraph = paragraphId && [...passage.children].find(item => item.id === paragraphId);
+    if (returnParagraph) returnParagraph.focus();
+    else if (focus) passageTitle.focus();
     saveProgress({opened: true});
   }
 

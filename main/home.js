@@ -61,7 +61,7 @@ function setLearningMenu(open, immediate = false) {
     learningLinks.style.removeProperty("overflow");
     learningLinks.style.removeProperty("pointer-events");
     placeLearningMenu();
-  }).catch(() => { /* Повторное нажатие заменяет предыдущую анимацию. */ });
+  }).catch(() => {});
 }
 
 learningToggle.addEventListener("click", (event) => {
@@ -90,6 +90,7 @@ document.addEventListener("click", (event) => {
   if (!learningMenu.contains(event.target)) setLearningMenu(false);
 });
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && departureLink) clearSkillDeparture();
   if (event.key === "Escape" && learningMenu.open) {
     setLearningMenu(false);
     learningToggle.focus();
@@ -136,7 +137,6 @@ window.addEventListener("pagehide", clearSkillDeparture);
     intro = template.cloneNode(true);
     intro.hidden = false;
     document.body.prepend(intro);
-    // При недоступных стилях сразу показываем страницу.
     if (getComputedStyle(intro).position !== "fixed") {
       finishIntro();
       return;

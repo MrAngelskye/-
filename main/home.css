@@ -377,10 +377,10 @@ h1 span {
 
 .study-directory__list a {
   display: grid;
-  grid-template-columns: minmax(8.15rem, .68fr) minmax(0, 1fr) 1rem;
+  grid-template-columns: 50px minmax(8.15rem, .7fr) minmax(0, 1fr) 1rem;
   align-items: center;
   gap: clamp(9px, 1.5vw, 18px);
-  min-height: 60px;
+  min-height: 72px;
   padding: 12px 6px;
 }
 
@@ -449,7 +449,6 @@ h1 span {
   35.5%, 77.5% { transform: scaleY(.1); }
 }
 
-/* Палец двигается, затем карточки на экране смещаются на одну строку. */
 @keyframes couch-swipe {
   0%, 18%, 30%, 58%, 71%, 100% { transform: none; }
   21%, 61% { transform: translate(1px, 1px) rotate(7deg); }
@@ -524,9 +523,6 @@ h1 span {
   .hero-illustration { width: min(322px, 100%); }
   .action { min-height: 58px; padding: 8px 10px; }
   .practice-sheet { padding: 18px 16px; }
-  .study-directory__list a { grid-template-columns: minmax(0, 1fr) 1rem; gap: 4px 10px; padding-inline: 0; }
-  .skill-summary { grid-area: 2 / 1; }
-  .skill-arrow { grid-area: 1 / 2 / 3; }
 }
 
 @media (max-width: 350px) {
@@ -549,7 +545,6 @@ h1 span {
 }
 
 
-/* Постер и видео используют один размер. */
 .brand-media-visual {
   position: relative;
   width: 100%;
@@ -571,7 +566,6 @@ h1 span {
 .brand-media-visual[hidden],
 .brand-media-visual .brand-media-video[hidden] { display: none; }
 
-/* Короткое приветствие при каждом открытии главной. */
 .home-intro {
   position: fixed;
   inset: 0;
@@ -659,131 +653,134 @@ h1 span {
   .home-intro, .home-intro * , .home-intro *::before, .home-intro *::after { animation: none; }
 }
 
-/* Детали навыка появляются рядом с названием и не закрывают подпись. */
 .chevron { transition: transform 220ms ease; }
-.learning-links a { min-height: 54px; }
-.skill-label { position: relative; display: inline-block; }
-.skill-name.skill-label { justify-self: start; }
-.skill-particles { position: absolute; inset: -8px -14px; pointer-events: none; color: var(--coral); }
-.practice-sheet .skill-particles { color: var(--paper-text); }
-.skill-particles i {
-  position: absolute;
-  opacity: 0;
-  font: 500 .65em/1 var(--sans);
-  transition: opacity 160ms ease;
+.skill-drawings { position: absolute; overflow: hidden; pointer-events: none; }
+
+[data-skill] {
+  --stamp-paper: var(--paper);
+  --stamp-tint: #b3cbb5;
+  --stamp-accent: #c7805e;
+  transition: background-color 140ms ease;
 }
-.skill-particles i:nth-child(1) { left: 3%; top: 4%; --scatter-x: -24px; --scatter-y: -16px; }
-.skill-particles i:nth-child(2) { right: 2%; top: 0; --scatter-x: 24px; --scatter-y: -17px; }
-.skill-particles i:nth-child(3) { left: 18%; bottom: 0; --scatter-x: -20px; --scatter-y: 18px; }
-.skill-particles i:nth-child(4) { right: 12%; bottom: -1px; --scatter-x: 22px; --scatter-y: 20px; }
-[data-skill]:is(:hover, :focus-visible) .skill-particles i { opacity: .8; }
-[data-skill="vocabulary"]:is(:hover, :focus-visible) .skill-particles i {
-  animation: letters-drift 850ms ease-in-out infinite alternate;
+
+.skill-glyph {
+  display: block;
+  width: 50px;
+  height: auto;
+  overflow: visible;
+  color: var(--ink);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
 }
-[data-skill="vocabulary"] .skill-particles i:nth-child(even) { animation-delay: -500ms; }
-[data-skill="speaking"] .skill-particles i {
-  width: .65em;
-  height: .45em;
-  border: 1px solid currentColor;
-  border-radius: .22em .22em .22em 0;
+
+.ink-paper { fill: var(--stamp-paper); }
+.ink-tint { fill: var(--stamp-tint); }
+.ink-accent { fill: var(--stamp-accent); }
+
+.learning-links a {
+  --stamp-paper: var(--surface);
+  --stamp-tint: #38564b;
+  --stamp-accent: var(--coral);
+  gap: 8px;
+  padding-inline: 5px;
+  min-height: 46px;
 }
-[data-skill="speaking"] .skill-particles i:nth-child(n+3) { display: none; }
-[data-skill="speaking"]:is(:hover, :focus-visible) .skill-particles i {
-  animation: speech-exchange 900ms ease-in-out infinite alternate;
-}
-[data-skill="listening"] .skill-particles i {
-  top: 28%;
-  left: auto;
-  bottom: auto;
-  width: 2px;
-  height: 12px;
-  background: currentColor;
+.learning-links .skill-glyph { width: clamp(25px, 2.8vw, 34px); flex: none; color: var(--mint); }
+.learning-links [data-skill]:is(:focus-visible, :active, .is-departing) { background: var(--surface); }
+
+.skill-glyph > * {
+  transform-box: fill-box;
   transform-origin: center;
+  transform: var(--rest, none);
 }
-[data-skill="listening"] .skill-particles i:nth-child(1) { right: -2px; }
-[data-skill="listening"] .skill-particles i:nth-child(2) { right: 3px; animation-delay: -150ms; }
-[data-skill="listening"] .skill-particles i:nth-child(3) { right: 8px; animation-delay: -300ms; }
-[data-skill="listening"] .skill-particles i:nth-child(4) { right: 13px; animation-delay: -450ms; }
-[data-skill="listening"]:is(:hover, :focus-visible) .skill-particles i {
-  animation-name: listening-wave;
-  animation-duration: 600ms;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
-  animation-direction: alternate;
-}
-[data-skill="writing"] .skill-particles i:first-child {
-  top: auto;
-  left: 14px;
-  bottom: 2px;
-  width: calc(100% - 28px);
-  height: 1px;
-  background: currentColor;
+.skill-glyph .book-leaf { transform-origin: left center; --rest: scaleX(.14); }
+.skill-glyph :is(.meter-left, .meter-middle, .meter-right) { stroke-width: 2.4; }
+.skill-name { position: relative; justify-self: start; }
+.skill-name::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -.09em;
+  height: 3px;
+  background: var(--stamp-accent);
+  clip-path: polygon(0 50%, 31% 18%, 76% 0, 100% 25%, 97% 66%, 23% 92%, 1% 100%);
+  transform: scaleX(0);
   transform-origin: left;
 }
-[data-skill="writing"] .skill-particles i:nth-child(2) {
-  top: 22%;
-  right: 6px;
-  width: 1px;
-  height: 55%;
-  background: currentColor;
+
+@media (prefers-reduced-motion: no-preference) {
+  .skill-glyph > * {
+    transition: transform 275ms cubic-bezier(.22,.74,.25,1.18), opacity 180ms ease;
+  }
+  .skill-glyph .card-back { --hover: translate(2px,-2px) rotate(7deg); --press: translate(5px,-4px) rotate(13deg); }
+  .skill-glyph .card-front { --hover: translate(-1px,1px) rotate(-7deg); --press: translate(-3px,2px) rotate(-11deg); }
+  .skill-glyph .letter-flecks { opacity: 0; --rest: scale(.65); --hover: scale(1); --press: translateY(-3px) scale(1.22); }
+  .skill-glyph .reply-back { --hover: translate(1px,-3px) rotate(4deg); --press: translate(3px,-5px) rotate(6deg); }
+  .skill-glyph .reply-front { --hover: translate(-1px,1px); --press: translate(-3px,2px) rotate(-6deg); }
+  .skill-glyph .headphones { --hover: rotate(-4deg); --press: rotate(4deg); }
+  .skill-glyph .meter-left { --rest: scaleY(.45); --hover: scaleY(.85); --press: scaleY(.3); }
+  .skill-glyph .meter-middle { --rest: scaleY(.85); --hover: scaleY(1.35); --press: scaleY(1.65); }
+  .skill-glyph .meter-right { --rest: scaleY(.58); --hover: scaleY(.38); --press: scaleY(1.1); }
+  .skill-glyph .pencil { --hover: translate(3px,1px) rotate(-8deg); --press: translate(6px,-4px) rotate(6deg); }
+  .skill-glyph .pencil-trace { transform-origin: left center; --rest: scaleX(.3); --hover: scaleX(.9); --press: scaleX(1.25); }
+  .skill-glyph .book-spread { --hover: rotate(-3deg); --press: rotate(2deg); }
+  .skill-glyph .book-leaf { --hover: scaleX(.72) skewY(-5deg); --press: scaleX(-.54) skewY(4deg); }
+  .skill-glyph .book-ribbon { --hover: translate(0,3px); --press: translate(-1px,-4px) rotate(5deg); }
+
+  [data-skill]:focus-visible .skill-glyph > * { transform: var(--hover, var(--rest, none)); }
+  [data-skill]:focus-visible .letter-flecks { opacity: 1; }
+  .skill-arrow { transition: transform 180ms ease; }
+  .skill-name::after { transition: transform 210ms ease-out; }
+  [data-skill]:focus-visible .skill-name::after { transform: scaleX(.65); }
+  [data-skill]:focus-visible .skill-arrow { transform: translateX(3px); }
 }
-[data-skill="writing"] .skill-particles i:nth-child(n+3) { display: none; }
-[data-skill="writing"]:not(.is-departing):is(:hover, :focus-visible) .skill-particles i:first-child {
-  animation: writing-stroke 900ms ease-in-out infinite alternate;
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-skill]:hover .skill-glyph > * { transform: var(--hover, var(--rest, none)); }
+  [data-skill]:hover .skill-name::after { transform: scaleX(.65); }
+  [data-skill]:hover:not(:active, .is-departing) :is(.meter-left, .meter-middle, .meter-right) {
+    animation: meter-beat 430ms ease-in-out var(--beat-delay, 0ms) 2 alternate;
+  }
+  .meter-middle { --beat-delay: -130ms; }
+  .meter-right { --beat-delay: -250ms; }
+  @keyframes meter-beat {
+    from { transform: var(--rest); }
+    55% { transform: var(--press); }
+    to { transform: var(--hover); }
+  }
+  [data-skill]:hover .letter-flecks { opacity: 1; }
+  [data-skill]:hover .skill-arrow { transform: translateX(3px); }
 }
-[data-skill="reading"] .skill-particles i {
-  top: 12%;
-  left: auto;
-  bottom: auto;
-  right: -1px;
-  width: .6em;
-  height: .82em;
-  border: 1px solid currentColor;
-  border-radius: 0 2px 2px 0;
-  transform-origin: left bottom;
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-skill]:is(:active, .is-departing) .skill-glyph > * {
+    transform: var(--press, var(--hover, var(--rest, none)));
+    transition-duration: 145ms;
+  }
+  [data-skill]:is(:active, .is-departing) .letter-flecks { opacity: 1; }
+  [data-skill].is-departing .letter-flecks { animation: scatter-type 215ms ease-out both; }
+  @keyframes scatter-type {
+    0% { opacity: 1; transform: scale(.95); }
+    42% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-2px) scale(1.33); }
+  }
+  [data-skill]:is(:active, .is-departing) .skill-name::after { transform: scaleX(1); }
+  [data-skill]:is(:active, .is-departing) .skill-arrow { transform: translateX(5px); }
 }
-[data-skill="reading"] .skill-particles i:nth-child(1) { --page-angle: -12deg; }
-[data-skill="reading"] .skill-particles i:nth-child(2) { --page-angle: 0deg; }
-[data-skill="reading"] .skill-particles i:nth-child(3) { --page-angle: 12deg; }
-[data-skill="reading"] .skill-particles i:nth-child(4) { display: none; }
-[data-skill="reading"]:is(:hover, :focus-visible) .skill-particles i {
-  animation: reading-fan 900ms ease-in-out infinite alternate;
-}
-[data-skill].is-departing .skill-particles i {
-  opacity: 1;
-  animation: letters-scatter 240ms ease-out both;
-}
-[data-skill="speaking"].is-departing .skill-particles i { animation-name: speech-release; }
-[data-skill="listening"].is-departing .skill-particles i { animation-name: wave-release; }
-[data-skill="writing"].is-departing .skill-particles i { animation-name: writing-release; }
-[data-skill="reading"].is-departing .skill-particles i { animation-name: reading-release; }
-@keyframes letters-drift { from { transform: translateY(1px) rotate(-8deg); } to { transform: translateY(-3px) rotate(8deg); } }
-@keyframes speech-exchange { from { transform: translateX(0); } to { transform: translateX(4px) scale(1.12); } }
-@keyframes listening-wave { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
-@keyframes writing-stroke { from { transform: scaleX(.2); } to { transform: scaleX(1); } }
-@keyframes reading-fan { from { transform: rotate(0); } to { transform: rotate(var(--page-angle)); } }
-@keyframes letters-scatter {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translate(var(--scatter-x), var(--scatter-y)) rotate(28deg); }
-}
-@keyframes speech-release {
-  from { opacity: 1; transform: scale(1); }
-  to { opacity: 0; transform: translate(var(--scatter-x), 0) scale(1.5); }
-}
-@keyframes wave-release {
-  from { opacity: 1; transform: scaleY(1); }
-  to { opacity: 0; transform: translateX(15px) scaleY(2); }
-}
-@keyframes writing-release {
-  from { opacity: 1; transform: translateX(0) scaleX(1); }
-  to { opacity: 0; transform: translateX(24px) scaleX(.3); }
-}
-@keyframes reading-release {
-  from { opacity: 1; transform: rotate(var(--page-angle)); }
-  to { opacity: 0; transform: translateX(18px) rotate(65deg); }
-}
+
+.study-directory__list [data-skill]:is(:active, .is-departing) { background: #d5e2d0; }
 @media (prefers-reduced-motion: reduce) {
-  .chevron { transition: none; }
-  .skill-particles { display: none; }
-  .skill-particles i { animation: none !important; transition: none; }
+  .chevron, [data-skill] { transition: none; }
+  .letter-flecks { opacity: 0; }
+}
+
+@media (max-width: 620px), (min-width: 761px) and (max-width: 1100px) {
+  .study-directory__list a { grid-template-columns: 40px minmax(0, 1fr) 1rem; gap: 3px 10px; padding: 12px 4px; }
+  .study-directory__list .skill-glyph { grid-area: 1 / 1 / 3; width: 40px; }
+  .study-directory__list .skill-name { grid-area: 1 / 2; }
+  .study-directory__list .skill-summary { grid-area: 2 / 2; }
+  .study-directory__list .skill-arrow { grid-area: 1 / 3 / 3; }
 }

@@ -39,7 +39,6 @@ const speakingScenarios = [
   }
 ];
 
-// Страница и сервер берут условия заданий из одного файла.
 if (typeof module !== "undefined" && module.exports) {
   module.exports = speakingScenarios;
 }

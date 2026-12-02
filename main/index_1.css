@@ -71,7 +71,6 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .brand:hover img, .brand:focus-visible img { transform: translateY(-2px) rotate(-5deg); }
 .home-link { padding-block: 12px; color: var(--sage); white-space: nowrap; }
 
-/* Тёмная иллюстрация и светлая форма образуют один разворот. */
 .spread {
   display: grid;
   grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
@@ -194,6 +193,30 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 .login-form { display: grid; gap: 18px; }
 .field { display: grid; gap: 8px; }
+.captcha {
+  min-width: 0;
+  margin: 0;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid #b9c5b5;
+}
+.captcha[hidden], .captcha [hidden] { display: none; }
+.captcha legend { padding: 0 8px 0 0; font-weight: 600; }
+.captcha img { display: block; max-width: 100%; height: auto; border-radius: 3px; }
+.captcha-tools { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.captcha-tools button {
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  color: var(--forest);
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.captcha-tools button:disabled { opacity: .55; cursor: default; }
+.captcha .field-hint:empty { display: none; }
 .field label { font-size: .875rem; font-weight: 600; }
 .field input {
   width: 100%;
@@ -276,7 +299,6 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 
 
-/* Постер и видео используют один размер. Кнопка остаётся вне изображения. */
 .brand-media-visual {
   position: relative;
   width: 100%;

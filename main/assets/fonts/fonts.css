@@ -30,7 +30,6 @@
   font-display: swap;
 }
 
-/* Наборы символов Roboto Condensed загружаются по тексту страницы. */
 @font-face {
   font-family: "Roboto Condensed";
   src: url("./roboto-condensed/cyrillic-ext.woff2") format("woff2");

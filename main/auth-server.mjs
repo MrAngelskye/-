@@ -3,6 +3,7 @@ import {mkdir} from "node:fs/promises";
 import {dirname} from "node:path";
 import {randomBytes, scrypt, timingSafeEqual, createHash} from "node:crypto";
 import {promisify} from "node:util";
+import {createLoginCaptcha} from "./login-captcha.mjs";
 
 const deriveKey = promisify(scrypt);
 const passwordOptions = {N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024};
@@ -59,7 +60,8 @@ async function readCredentials(request) {
   if (passwordLength < 8 || passwordLength > 128) {
     throw new AuthError(400, "Пароль — от 8 до 128 символов.", "password");
   }
-  return {login, loginKey: login.toLowerCase(), password: body.password};
+  return {login, loginKey: login.toLowerCase(), password: body.password,
+    captchaId: body.captchaId, captchaAnswer: body.captchaAnswer};
 }
 
 function sessionToken(request) {
@@ -109,6 +111,7 @@ export async function createAuthHandler(databasePath) {
   const findSession = db.prepare("SELECT users.login FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?");
   const attempts = new Map();
   const unknownSalt = randomBytes(16);
+  const captcha = createLoginCaptcha();
 
   function limitAttempts(request) {
     const address = request.socket.remoteAddress;
@@ -131,6 +134,26 @@ export async function createAuthHandler(databasePath) {
   async function handle(request, response, url, origin) {
     if (url.pathname !== "/auth-api" && !url.pathname.startsWith("/auth-api/")) return false;
     try {
+      const secure = origin.startsWith("https:");
+      if (url.pathname === "/auth-api/captcha" || url.pathname.startsWith("/auth-api/captcha/")) {
+        if (request.method !== "GET") throw new AuthError(405, "Используй форму входа.");
+        if (request.headers["sec-fetch-site"] === "cross-site") throw new AuthError(403, "Открой форму на сайте.");
+        if (url.pathname === "/auth-api/captcha") {
+          const challenge = captcha.issue(request, response, secure);
+          if (!challenge) throw new AuthError(429, "Слишком много новых кодов. Повтори через минуту.");
+          sendJson(response, 200, challenge);
+        } else {
+          const match = /^\/auth-api\/captcha\/([\w-]{22})\/(image\.png|audio\.wav)$/.exec(url.pathname);
+          const audio = match?.[2] === "audio.wav";
+          const body = match && await captcha.media(request, match[1], audio);
+          if (!body) throw new AuthError(404, "Код устарел. Запроси новый.");
+          response.writeHead(200, {"Content-Type": audio ? "audio/wav" : "image/png",
+            "Content-Length": body.length, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+            "Cross-Origin-Resource-Policy": "same-origin"});
+          response.end(body);
+        }
+        return true;
+      }
       if (url.pathname === "/auth-api/session" && request.method === "GET") {
         const token = sessionToken(request);
         const user = token ? findSession.get(tokenHash(token), Date.now()) : null;
@@ -145,7 +168,6 @@ export async function createAuthHandler(databasePath) {
       if (request.headers["content-type"]?.split(";")[0].trim() !== "application/json") {
         throw new AuthError(415, "Не удалось прочитать форму. Обнови страницу и попробуй ещё раз.");
       }
-      const secure = origin.startsWith("https:");
       if (url.pathname === "/auth-api/logout") {
         request.resume();
         const token = sessionToken(request);
@@ -164,7 +186,6 @@ export async function createAuthHandler(databasePath) {
         let token;
         db.exec("BEGIN IMMEDIATE");
         try {
-          // Повторная проверка учитывает регистрации, завершившиеся во время хеширования.
           if (findUser.get(input.loginKey)) throw new AuthError(409, "Этот логин уже занят. Выбери другой.", "login");
           const saved = insertUser.run(input.login, input.loginKey, salt.toString("hex"), key.toString("hex"), passwordScheme, Date.now());
           token = createSession(request, saved.lastInsertRowid);
@@ -178,6 +199,9 @@ export async function createAuthHandler(databasePath) {
         return true;
       }
 
+      if (!captcha.check(request, response, input.captchaId, input.captchaAnswer, secure)) {
+        throw new AuthError(400, "Код не подошёл или истёк. Введи новый код.", "captcha");
+      }
       const user = findUser.get(input.loginKey);
       const salt = user ? Buffer.from(user.password_salt, "hex") : unknownSalt;
       const key = await deriveKey(input.password, salt, 64, passwordOptions);
@@ -194,7 +218,7 @@ export async function createAuthHandler(databasePath) {
         db.exec("ROLLBACK");
         throw error;
       }
-      response.setHeader("Set-Cookie", cookieValue(token, sessionSeconds, secure));
+      response.appendHeader("Set-Cookie", cookieValue(token, sessionSeconds, secure));
       sendJson(response, 200, {user: {login: user.login}});
     } catch (error) {
       if (response.destroyed || response.writableEnded) return true;

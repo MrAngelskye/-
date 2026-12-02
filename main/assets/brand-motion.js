@@ -1,7 +1,6 @@
 (() => {
   "use strict";
 
-  // Пути считаются от папки assets. Заполните их после подготовки файлов.
   const mediaFiles = {
     home: {poster: "", video: "", loop: true},
     login: {poster: "", video: "", loop: false}

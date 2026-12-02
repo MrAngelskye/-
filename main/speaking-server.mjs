@@ -51,7 +51,6 @@ function sendMedia(request, response, headers, body) {
     return response.end(body);
   }
 
-  // Поддерживаем один диапазон для загрузки метаданных и перемотки записи.
   const start = match[1] ? Number(match[1]) : Math.max(0, total - Number(match[2]));
   const end = match[1] && match[2] ? Math.min(Number(match[2]), total - 1) : total - 1;
   if (start > end) {
@@ -228,7 +227,11 @@ const server = createServer({maxHeaderSize: 16 * 1024, requestTimeout: 30000}, a
     if (url.pathname.startsWith("/writing-api")) return json(response, 404, {error: "Такой способ проверки не существует."});
     if (request.method !== "GET") return response.writeHead(405).end();
 
-    const path = url.pathname === "/" ? "/home.html" : decodeURIComponent(url.pathname);
+    if (url.pathname === "/unit1_part_1.html") {
+      response.writeHead(308, {Location: "/units/unit1_part_1.html" + url.search});
+      return response.end();
+    }
+    const path = url.pathname === "/" || url.pathname === "/home.html" ? "/index.html" : decodeURIComponent(url.pathname);
     const listeningAudio = /^\/Semi_education\/listening\/audio\/[a-z0-9-]+\.wav$/.test(path);
     const contentType = listeningAudio ? "audio/wav" : types[extname(path).toLowerCase()];
     if (!contentType || !/^\/[a-z0-9_./ -]+$/i.test(path) || path.split("/").some(part => part.startsWith("."))) {
@@ -244,6 +247,10 @@ const server = createServer({maxHeaderSize: 16 * 1024, requestTimeout: 30000}, a
       "Cache-Control": "no-cache",
       "X-Content-Type-Options": "nosniff"
     };
+    if (contentType === types[".html"]) {
+      headers["Content-Security-Policy"] = "frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+      headers["X-Frame-Options"] = "DENY";
+    }
     if (listeningAudio || [".mp4", ".webm"].includes(extname(path).toLowerCase())) return sendMedia(request, response, headers, body);
     response.writeHead(200, headers);
     response.end(body);

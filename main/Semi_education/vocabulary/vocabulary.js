@@ -38,6 +38,7 @@
   const listMessage = document.getElementById("list-message");
   const listStatus = document.getElementById("list-status");
   const undoButton = document.getElementById("undo-delete");
+  const returnToReading = document.getElementById("return-to-reading");
   const sortSelect = document.getElementById("word-sort");
   const clearSearchButton = document.getElementById("clear-search");
   const searchResults = document.getElementById("search-results");
@@ -142,7 +143,6 @@
       return true;
     }
 
-    // Одна вкладка сохраняет изменения раньше, чем другая прочитает словарь для записи.
     if (!globalThis.navigator?.locks?.request) return apply();
     try {
       return await navigator.locks.request(STORAGE_KEY, apply);
@@ -257,7 +257,7 @@
       return;
     }
     if (!autoTranslation.checked) {
-      showTranslationStatus("Автоподсказка выключена. Можно ввести перевод вручную.");
+      translateWord();
       return;
     }
     showTranslationStatus("Подбираю перевод…");
@@ -297,6 +297,10 @@
         showTranslationStatus(saved.length ? "Сохранённый вариант. Проверь значение в контексте."
           : "Вариант MyMemory. Проверь значение в контексте.");
         updateButtons();
+        return;
+      }
+      if (!autoTranslation.checked) {
+        showTranslationStatus("Введи свой перевод или нажми «Перевести в MyMemory».");
         return;
       }
     }
@@ -592,11 +596,11 @@
     showListMessage(added ? "Рабочие фразы добавлены." : "Эти фразы уже есть в словаре.");
   }
 
-  try { autoTranslation.checked = localStorage.getItem(AUTO_KEY) !== "off"; }
-  catch { /* Переключатель работает до закрытия страницы. */ }
+  try { autoTranslation.checked = localStorage.getItem(AUTO_KEY) === "on"; }
+  catch {}
   autoTranslation.addEventListener("change", () => {
     try { localStorage.setItem(AUTO_KEY, autoTranslation.checked ? "on" : "off"); }
-    catch { /* Значение остаётся доступно в этой вкладке. */ }
+    catch {}
     cancelTranslation();
     clearSuggestions();
     scheduleTranslation();
@@ -652,6 +656,11 @@
 
   function prefillFromReading() {
     const params = new URLSearchParams(location.hash.slice(1));
+    const locationInText = params.get("reading-location") || history.state?.readingLocation;
+    if (typeof locationInText === "string" && /^[a-z0-9-]+\/passage-\d+$/.test(locationInText)) {
+      returnToReading.href = "../reading/reading.html#" + locationInText;
+      returnToReading.hidden = false;
+    }
     const english = cleanText(params.get("reading-en") || "");
     const russian = cleanText(params.get("reading-ru") || "");
     if (!english || !russian || english.length > MAX_LENGTH || russian.length > MAX_LENGTH
@@ -665,7 +674,7 @@
     trackSource();
     showTranslationStatus("Из Reading. Проверь перевод и добавь запись в словарь.");
     sourceInput.focus();
-    history.replaceState(history.state, "", location.href.split("#")[0]);
+    history.replaceState({...history.state, readingLocation: returnToReading.hash.slice(1)}, "", location.href.split("#")[0]);
   }
 
   const cards = createVocabularyCards({

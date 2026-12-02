@@ -12,6 +12,7 @@
   const selfCheck = byId("self-check-writing");
   const sample = byId("sample-aid");
   const checkedDraft = byId("checked-draft");
+  const retryConnection = byId("retry-writing-connection");
   const drafts = new Map();
   let task;
   let pending;
@@ -27,7 +28,7 @@
     try {
       const saved = JSON.parse(raw);
       if (saved && typeof saved === "object" && !Array.isArray(saved)) return saved;
-    } catch { /* Невалидная запись не мешает начать новый черновик. */ }
+    } catch {}
     return {};
   }
 
@@ -275,6 +276,7 @@
       byId("writing-connection").textContent = "Для разбора запусти Start-Speaking.cmd. Задания и черновики доступны и без подключения.";
       return;
     }
+    retryConnection.disabled = true;
     try {
       const response = await fetch("/speaking-api/status", {cache: "no-store", signal: AbortSignal.timeout(8000)});
       const value = await response.json();
@@ -283,6 +285,8 @@
     } catch {
       byId("writing-connection").textContent = "Проверка недоступна по этому адресу. Открой страницу через Start-Speaking.cmd или выполни самопроверку по пунктам задания.";
     }
+    retryConnection.hidden = available;
+    retryConnection.disabled = false;
     updateEditor();
   }
 
@@ -327,6 +331,7 @@
     renderSelfCheck();
   });
   check.addEventListener("click", reviewText);
+  retryConnection.addEventListener("click", connect);
   cancel.addEventListener("click", () => stopReview("Проверка отменена. Текст остался в поле."));
   window.addEventListener("pagehide", () => stopReview());
   const taskId = new URLSearchParams(location.search).get("task");

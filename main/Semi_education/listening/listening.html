@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="listening.css">
   <link rel="stylesheet" href="../../assets/practice-navigation.css">
   <script src="listening-lessons.js" defer></script>
+  <script src="read-aloud.js" defer></script>
   <script src="listening.js" defer></script>
 </head>
 <body>
@@ -35,6 +36,30 @@
         <p>Послушай, как говорят в IT-команде, и проверь, что удалось понять на слух.</p>
       </section>
 
+      <details id="read-aloud" class="read-aloud">
+        <summary>Озвучить свой текст</summary>
+        <div class="read-aloud-editor">
+          <label for="read-aloud-text">Текст для озвучки</label>
+          <textarea id="read-aloud-text" rows="4" dir="auto" placeholder="Напиши или вставь текст"></textarea>
+          <div class="read-aloud-tools">
+            <div class="read-aloud-language">
+              <label for="read-aloud-language">Язык текста</label>
+              <select id="read-aloud-language" aria-describedby="read-aloud-voice">
+                <option value="en-US">Английский</option>
+                <option value="ru-RU">Русский</option>
+              </select>
+            </div>
+            <div class="read-aloud-actions">
+              <button id="read-aloud-start" type="button" disabled>Озвучить</button>
+              <button id="read-aloud-stop" type="button" disabled>Остановить</button>
+            </div>
+          </div>
+          <p id="read-aloud-voice" class="read-aloud-status"></p>
+          <p id="read-aloud-status" class="read-aloud-status" role="status"></p>
+          <noscript><p>Включи JavaScript для озвучки текста.</p></noscript>
+        </div>
+      </details>
+
       <div id="listening-workspace" class="listening-layout" hidden>
         <nav id="listening-lessons" class="lesson-navigation" aria-labelledby="lessons-title" tabindex="-1">
           <h2 id="lessons-title">Аудиозадания</h2>
@@ -53,6 +78,8 @@
             <p class="listening-strategy">Сначала улови общий смысл. При повторном прослушивании проверь детали из вопросов. После ответа сверься с расшифровкой.</p>
             <audio id="lesson-audio" controls preload="metadata" aria-label="Аудиозапись задания"></audio>
             <div class="audio-tools">
+              <button id="lesson-speech-start" class="replay-button" type="button" hidden>Озвучить текст задания</button>
+              <button id="lesson-speech-stop" class="replay-button" type="button" hidden>Остановить озвучку</button>
               <button id="replay-audio" class="replay-button" type="button">С начала</button>
               <label class="speed-control" for="audio-speed">
                 Скорость

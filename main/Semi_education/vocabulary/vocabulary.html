@@ -76,11 +76,11 @@
             </div>
 
             <p class="service-note">
-              <label class="auto-translate"><input id="automatic-translation" type="checkbox" checked>
-                Подбирать перевод автоматически</label>
-              При включённой подсказке текст может отправиться в
+              <label class="auto-translate"><input id="automatic-translation" type="checkbox">
+                Автоматически запрашивать перевод в MyMemory</label>
+              Сохранённые переводы подставляются из словаря. Если включить автозапрос,
               <a href="https://mymemory.translated.net/" target="_blank" rel="noopener noreferrer">MyMemory</a>
-              после короткой паузы. Кнопка «Перевести заново» тоже отправляет текст.
+              получит новое слово или фразу после паузы в наборе.
             </p>
 
             <div class="field">
@@ -102,7 +102,7 @@
               <p id="translation-status" class="status" role="status"
                  aria-live="polite">Можно сразу ввести свой перевод.</p>
               <button id="translate-again" class="text-button" type="button" disabled>
-                Перевести заново
+                Перевести в MyMemory
               </button>
             </div>
 
@@ -125,6 +125,7 @@
                 Отменить
               </button>
             </div>
+            <a id="return-to-reading" class="text-button" hidden>Вернуться к абзацу в Reading</a>
           </form>
 
           <p class="editor-hint">Слова и даты повторений хранятся в этом браузере.</p>

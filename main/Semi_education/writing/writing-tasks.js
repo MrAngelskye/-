@@ -92,7 +92,6 @@ const writingTasks = [
   }
 ];
 
-// Условия общие для страницы и сервера: пользователь не может подменить задание в запросе.
 if (typeof module !== "undefined" && module.exports) {
   module.exports = writingTasks;
 }

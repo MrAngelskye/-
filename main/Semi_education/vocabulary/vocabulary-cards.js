@@ -1,6 +1,5 @@
 "use strict";
 
-// Карточки используют тот же словарь. Отдельную копию слов не сохраняем.
 function createVocabularyCards({getWords, removeWord, restoreWord, focusEditor}) {
   const byId = id => document.getElementById(id);
   const dictionaryTab = byId("dictionary-tab");
@@ -42,7 +41,7 @@ function createVocabularyCards({getWords, removeWord, restoreWord, focusEditor})
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   try { directionSelect.value = localStorage.getItem(directionKey) === "ru" ? "ru" : "en"; }
-  catch { /* Направление можно поменять в этой вкладке. */ }
+  catch {}
 
   function reviewKey(word) {
     return reviewKeyPrefix + directionSelect.value + ":" + word.id;
@@ -56,7 +55,7 @@ function createVocabularyCards({getWords, removeWord, restoreWord, focusEditor})
           && Number.isInteger(record.streak) && record.streak >= 0 && record.streak <= intervals.length) {
         return record;
       }
-    } catch { /* Слово всё равно можно повторить в этой вкладке. */ }
+    } catch {}
     return null;
   }
 
@@ -377,7 +376,6 @@ function createVocabularyCards({getWords, removeWord, restoreWord, focusEditor})
     card.dataset.exit = action;
     stage.dataset.exiting = "true";
 
-    // Продолжаем движение от точки отпускания, без скачка в центр.
     const start = readPose();
     const direction = action === "wrong" ? -1 : 1;
     const end = action === "delete"
@@ -461,7 +459,6 @@ function createVocabularyCards({getWords, removeWord, restoreWord, focusEditor})
     if (!drag.moved) return;
 
     card.dataset.dragging = "true";
-    // У края движение становится мягче: удерживаемая карточка остаётся в поле зрения.
     const limitX = Math.min(260, Math.max(72, (stage.clientWidth - card.offsetWidth) / 2 + card.offsetWidth * 0.12));
     const limitY = Math.min(150, card.offsetHeight * 0.35);
     const x = drag.base.x + limitX * Math.tanh(drag.dx / limitX);
@@ -555,7 +552,7 @@ function createVocabularyCards({getWords, removeWord, restoreWord, focusEditor})
   });
   directionSelect.addEventListener("change", () => {
     try { localStorage.setItem(directionKey, directionSelect.value); }
-    catch { /* Направление меняется в этой вкладке. */ }
+    catch {}
     startReview();
     status.textContent = "";
   });

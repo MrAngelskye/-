@@ -1,6 +1,5 @@
 "use strict";
 
-// Текст здесь должен совпадать с записью audio/<id>.wav.
 const listeningLessons = [
   {
     id: "first-team-call",
@@ -37,6 +36,45 @@ const listeningLessons = [
         answer: 0,
         explanation: "После звонка Майя может помочь настроить ноутбук.",
         quote: "I can help you set up your laptop."
+      }
+    ]
+  },
+  {
+    id: "demo-room",
+    playback: "speech",
+    level: "A1",
+    title: "Where is the demo?",
+    type: "Озвучка браузера",
+    context: "Джо готовит показ приложения для команды. Послушай её сообщение Бену.",
+    transcript: [
+      "Hi, Ben. It's Jo. The demo is in room three today. Room two is too small.",
+      "Please bring your laptop. I have the screen and the cable. See you at ten!"
+    ],
+    followUp: {
+      task: "Ответь Джо от имени Бена. Подтверди по-английски, куда придёшь и что возьмёшь.",
+      example: "See you in room three. I'll bring my laptop."
+    },
+    questions: [
+      {
+        prompt: "Where is the demo today?",
+        choices: ["In room two", "In room three", "Online"],
+        answer: 1,
+        explanation: "Встреча пройдёт в третьей комнате. Вторая слишком мала.",
+        quote: "The demo is in room three today."
+      },
+      {
+        prompt: "What should Ben bring?",
+        choices: ["His laptop", "A screen", "A cable"],
+        answer: 0,
+        explanation: "Экран и кабель уже есть у Джо. Бену нужно взять ноутбук.",
+        quote: "Please bring your laptop."
+      },
+      {
+        prompt: "When will Ben and Jo meet?",
+        choices: ["At eight", "At nine", "At ten"],
+        answer: 2,
+        explanation: "В конце сообщения Джо называет время встречи — десять часов.",
+        quote: "See you at ten!"
       }
     ]
   },

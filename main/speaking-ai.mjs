@@ -6,7 +6,6 @@ export {SpeakingError} from "./speaking-gemini.mjs";
 export const AUDIO_SECONDS_LIMIT = 60;
 export const AUDIO_BYTES_LIMIT = 44 + AUDIO_SECONDS_LIMIT * 16000 * 2;
 
-// Gemini поддерживает часть JSON Schema. Ограничения длины проверяем и здесь.
 function matchesSchema(value, schema) {
   if (schema.enum && !schema.enum.includes(value)) return false;
   if (schema.type === "string") {
@@ -34,7 +33,6 @@ function normalizePhrase(text) {
 
 function quoteFinder(transcript) {
   const interiors = new Set();
-  // Граница цитаты не должна рассекать слово, сокращение или дефисное написание.
   for (const word of transcript.matchAll(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’‐‑-][\p{L}\p{N}\p{M}]+)*/gu)) {
     for (let offset = 1; offset < word[0].length; offset += 1) interiors.add(word.index + offset);
   }
@@ -83,7 +81,6 @@ export function validateFeedback(value, {source, transcript}) {
   const findQuote = quoteFinder(transcript);
   value.uncertainWords = [...new Set(value.uncertainWords.filter(word => findQuote(word).length))];
 
-  // Сомнительно распознанное слово не должно превращаться в ошибку ученика.
   const unclear = [...value.uncertainWords, "[unclear]"].map(normalizePhrase);
   const overlapsUnclear = text => {
     const phrase = normalizePhrase(text);
@@ -99,7 +96,6 @@ export function validateFeedback(value, {source, transcript}) {
     value.pronunciation = [];
     value.correctedAnswer = "";
   } else {
-    // Меняем только проверенные фрагменты. Остальная часть ответа сохраняется дословно.
     Object.assign(value, applyCorrections(transcript, value.corrections, findQuote));
   }
   return value;

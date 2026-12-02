@@ -13,6 +13,50 @@
   <script src="assets/brand-motion.js" defer></script>
 </head>
 <body>
+  <svg class="skill-drawings" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <g id="word-card-back">
+        <path class="ink-tint" d="m19 7 23 2-2 26-23-2z"/>
+        <path d="m25 17 3-4 2 5m-5-2 5 1m4 8 3 .3m-13 3 12 1"/>
+      </g>
+      <g id="word-card-front">
+        <path class="ink-paper" d="m8 14 23-3 3 25-24 3z"/>
+        <path d="m14 30 4-13 3-.5 7 11m-13-2 10-1m-12 5 5-.6m5-1 6-.7"/>
+      </g>
+      <g id="word-marks">
+        <path d="m41 12 2-5 2 5m-3-1.6 2.5.1m-39 13-1-6m.3 3q4-2 4 1.5t-3.3 1.2"/>
+      </g>
+      <g id="reply-back">
+        <path class="ink-tint" d="M23 18.5q8-2 19-1l1 13-5 .7 1 6-7-5-9 .7z"/>
+        <path d="m29 24 9-.7m-8 4 6-.5"/>
+      </g>
+      <g id="reply-front">
+        <path class="ink-paper" d="M5 8q13-2 27 0l.8 15-15 .6-7 6 1-6.4-6 .3z"/>
+        <path d="m10 13.5 15-.4m-14 5 9-.4"/>
+      </g>
+      <g id="headphones">
+        <path d="M7 25C5 3 40-2 42 23m-32-3C12 6 32 4 38 17"/>
+        <path class="ink-tint" d="m8 23 5-1 3 12-6 2-3-4zm28-2 5-.5 2 4-1 8-6 .5z"/>
+      </g>
+      <g id="note-paper">
+        <path class="ink-paper" d="m5 17 24-1-1 20-24 1z"/>
+        <path d="m9 22 9-.3m-9 5 5-.2"/>
+      </g>
+      <path id="pencil-trace" d="M10 32q3-3 4-2t3-.6q1.4-1.6 2 .4l3-.7"/>
+      <g id="pencil">
+        <path class="ink-tint" d="m18 27 3.1-8L36 4.8q1.7-1.4 3 .1l2.2 2.5q.8 1.5-.4 2.6L26 24.1z"/>
+        <path class="ink-accent" d="m33.6 7.3 2.6-2.5q1.6-1.3 3 .2l2 2.3q.8 1.5-.4 2.7l-2.4 2.1z"/>
+        <path d="m21.1 19 5 5m-1.9-5.5L35.5 7.7M33.6 7.3l4.8 5M18 27l3.6-1.2-2.4-2.3z"/>
+      </g>
+      <g id="book-spread">
+        <path class="ink-tint" d="m3 12 18.8 2.4L43 9l2 24-20.4 4.5L4 34z"/>
+        <path class="ink-paper" d="M5 8c7.3-.8 13.6.6 18 4.9C29.8 8.1 34.5 7.3 41 7l1 22.6c-8 .7-13.3 2.6-18 6-5-3.8-12.3-4.8-18-4.3z"/>
+        <path d="m23 13 1 22.2M9 14q5-.3 9 2m-8 3q5 .2 8.2 2m-8 3q4 0 6.6 1.6m11-7q4.5-2.2 9-2.7m-8.8 7.7q4-2.3 8.9-2.7"/>
+      </g>
+      <path id="book-leaf" class="ink-paper" d="M23.4 13q6.1-5.4 12.7-7.4l1.1 22q-6.8 1.6-13 7.5z"/>
+      <path id="book-ribbon" class="ink-accent" d="m30 9.4 5-1.3.5 13-2.8-2-2.1 3.1z"/>
+    </defs>
+  </svg>
 
   <div class="home-intro" role="region" aria-label="Заставка StackPhrase" hidden>
     <div class="home-intro__visual" aria-hidden="true">
@@ -51,7 +95,7 @@
               <span>Послушать «Первый созвон»</span>
               <span class="first-lesson__level">A1</span>
             </a>
-            <a class="action textbook-link" href="unit1_part_1.html">
+            <a class="action textbook-link" href="units/unit1_part_1.html">
               Содержание учебника
               <span aria-hidden="true">↗</span>
             </a>
@@ -65,62 +109,52 @@
               <ul class="learning-links">
                 <li>
                   <a href="Semi_education/vocabulary/vocabulary.html" lang="en" data-skill="vocabulary">
-                    <span class="skill-label">Vocabulary
-                      <span class="skill-particles" aria-hidden="true">
-                        <i>a</i>
-                        <i>A</i>
-                        <i>b</i>
-                        <i>z</i>
-                      </span>
-                    </span>
+                    <svg class="skill-glyph" viewBox="0 0 48 42" aria-hidden="true" focusable="false">
+                      <use class="card-back" href="#word-card-back"/>
+                      <use class="card-front" href="#word-card-front"/>
+                      <use class="letter-flecks" href="#word-marks"/>
+                    </svg>
+                    <span class="skill-label">Vocabulary</span>
                   </a>
                 </li>
                 <li>
                   <a href="Semi_education/speaking/speaking.html" lang="en" data-skill="speaking">
-                    <span class="skill-label">Speaking
-                      <span class="skill-particles" aria-hidden="true">
-                        <i></i>
-                        <i></i>
-                        <i></i>
-                        <i></i>
-                      </span>
-                    </span>
+                    <svg class="skill-glyph" viewBox="0 0 48 42" aria-hidden="true" focusable="false">
+                      <use class="reply-back" href="#reply-back"/>
+                      <use class="reply-front" href="#reply-front"/>
+                    </svg>
+                    <span class="skill-label">Speaking</span>
                   </a>
                 </li>
                 <li>
                   <a href="Semi_education/listening/listening.html" lang="en" data-skill="listening">
-                    <span class="skill-label">Listening
-                      <span class="skill-particles" aria-hidden="true">
-                        <i></i>
-                        <i></i>
-                        <i></i>
-                        <i></i>
-                      </span>
-                    </span>
+                    <svg class="skill-glyph" viewBox="0 0 48 42" aria-hidden="true" focusable="false">
+                      <use class="headphones" href="#headphones"/>
+                      <path class="meter-left" d="M19 18v11"/>
+                      <path class="meter-middle" d="M25 16v15"/>
+                      <path class="meter-right" d="M31 18v11"/>
+                    </svg>
+                    <span class="skill-label">Listening</span>
                   </a>
                 </li>
                 <li>
                   <a href="Semi_education/writing/writing.html" lang="en" data-skill="writing">
-                    <span class="skill-label">Writing
-                      <span class="skill-particles" aria-hidden="true">
-                        <i></i>
-                        <i></i>
-                        <i></i>
-                        <i></i>
-                      </span>
-                    </span>
+                    <svg class="skill-glyph" viewBox="0 0 48 42" aria-hidden="true" focusable="false">
+                      <use class="note-paper" href="#note-paper"/>
+                      <use class="pencil-trace" href="#pencil-trace"/>
+                      <use class="pencil" href="#pencil"/>
+                    </svg>
+                    <span class="skill-label">Writing</span>
                   </a>
                 </li>
                 <li>
                   <a href="Semi_education/reading/reading.html" lang="en" data-skill="reading">
-                    <span class="skill-label">Reading
-                      <span class="skill-particles" aria-hidden="true">
-                        <i></i>
-                        <i></i>
-                        <i></i>
-                        <i></i>
-                      </span>
-                    </span>
+                    <svg class="skill-glyph" viewBox="0 0 48 42" aria-hidden="true" focusable="false">
+                      <use class="book-spread" href="#book-spread"/>
+                      <use class="book-leaf" href="#book-leaf"/>
+                      <use class="book-ribbon" href="#book-ribbon"/>
+                    </svg>
+                    <span class="skill-label">Reading</span>
                   </a>
                 </li>
               </ul>
@@ -168,7 +202,6 @@
               </style>
             </defs>
           
-            <!-- Точки остаются в пределах силуэтов, как краска на бумаге. -->
             <circle cx="320" cy="241" r="203" fill="#143a32"/>
             <g clip-path="url(#backdrop)">
               <path d="M89 340 471 27 587 178 205 485Z" fill="url(#dots)" opacity=".45"/>
@@ -179,7 +212,6 @@
             <path d="M120 227A203 203 0 0 1 446 80" fill="none" stroke="#8eb69b" stroke-opacity=".45"/>
             <ellipse cx="323" cy="477" rx="225" ry="15" fill="url(#dots)" opacity=".35"/>
           
-            <!-- Монитор и рабочий стол. -->
             <path d="M269 351 291 329H518L548 351Z" fill="#1d4036" stroke="#476b53" stroke-width="1.5"/>
             <path d="M449 291 440 338H479" fill="none" stroke="#8eb69b" stroke-width="10" stroke-linejoin="round"/>
             <path d="M422 343H482" stroke="#eae6d5" stroke-width="4" stroke-linecap="round"/>
@@ -198,7 +230,6 @@
             </g>
             <path d="M388 290H518" stroke="url(#fine-dots)" stroke-width="7"/>
           
-            <!-- Стул, ноги и свободная рука лежат за столешницей. -->
             <path d="M153 288Q130 288 133 314L140 381Q141 397 161 397H228" fill="#051f20" stroke="#235347" stroke-width="3"/>
             <path d="M177 395V459M150 469 177 459 205 469" fill="none" stroke="#8eb69b" stroke-width="5" stroke-linecap="round"/>
             <path d="M182 371 259 388 260 455" fill="none" stroke="#537a60" stroke-width="30" stroke-linejoin="round"/>
@@ -219,7 +250,6 @@
             <path d="M224 218 245 218 243 245Q233 254 222 243Z" fill="#e5d9b6"/>
             <path d="M223 243Q233 254 245 244" fill="none" stroke="#235347" stroke-width="3"/>
           
-            <!-- Голова в профиль: чашка поднимается к губам, а не просто исчезает. -->
             <g id="developer-head">
               <g transform="translate(43.2 37) scale(.82)">
               <path d="M210 175Q224 145 253 160L266 178 267 198 282 208 272 214 269 232Q245 245 224 228L214 205Z" fill="#eae6d5"/>
@@ -282,70 +312,60 @@
           <ul class="study-directory__list">
             <li>
               <a href="Semi_education/vocabulary/vocabulary.html" data-skill="vocabulary">
-                <span class="skill-name skill-label" lang="en">Vocabulary
-                  <span class="skill-particles" aria-hidden="true">
-                    <i>a</i>
-                    <i>A</i>
-                    <i>b</i>
-                    <i>z</i>
-                  </span>
-                </span>
+                <svg class="skill-glyph" viewBox="0 0 48 42" aria-hidden="true" focusable="false">
+                  <use class="card-back" href="#word-card-back"/>
+                  <use class="card-front" href="#word-card-front"/>
+                  <use class="letter-flecks" href="#word-marks"/>
+                </svg>
+                <span class="skill-name skill-label" lang="en">Vocabulary</span>
                 <span class="skill-summary">Сохраняй слова и повторяй их по карточкам.</span>
                 <span class="skill-arrow" aria-hidden="true">→</span>
               </a>
             </li>
             <li>
               <a href="Semi_education/speaking/speaking.html" data-skill="speaking">
-                <span class="skill-name skill-label" lang="en">Speaking
-                  <span class="skill-particles" aria-hidden="true">
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                  </span>
-                </span>
+                <svg class="skill-glyph" viewBox="0 0 48 42" aria-hidden="true" focusable="false">
+                  <use class="reply-back" href="#reply-back"/>
+                  <use class="reply-front" href="#reply-front"/>
+                </svg>
+                <span class="skill-name skill-label" lang="en">Speaking</span>
                 <span class="skill-summary">Объясни коллеге, как повторить баг.</span>
                 <span class="skill-arrow" aria-hidden="true">→</span>
               </a>
             </li>
             <li>
               <a href="Semi_education/listening/listening.html" data-skill="listening">
-                <span class="skill-name skill-label" lang="en">Listening
-                  <span class="skill-particles" aria-hidden="true">
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                  </span>
-                </span>
+                <svg class="skill-glyph" viewBox="0 0 48 42" aria-hidden="true" focusable="false">
+                  <use class="headphones" href="#headphones"/>
+                  <path class="meter-left" d="M19 18v11"/>
+                  <path class="meter-middle" d="M25 16v15"/>
+                  <path class="meter-right" d="M31 18v11"/>
+                </svg>
+                <span class="skill-name skill-label" lang="en">Listening</span>
                 <span class="skill-summary">Разбери голосовое от коллеги перед первым созвоном.</span>
                 <span class="skill-arrow" aria-hidden="true">→</span>
               </a>
             </li>
             <li>
               <a href="Semi_education/writing/writing.html" data-skill="writing">
-                <span class="skill-name skill-label" lang="en">Writing
-                  <span class="skill-particles" aria-hidden="true">
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                  </span>
-                </span>
+                <svg class="skill-glyph" viewBox="0 0 48 42" aria-hidden="true" focusable="false">
+                  <use class="note-paper" href="#note-paper"/>
+                  <use class="pencil-trace" href="#pencil-trace"/>
+                  <use class="pencil" href="#pencil"/>
+                </svg>
+                <span class="skill-name skill-label" lang="en">Writing</span>
                 <span class="skill-summary">Напиши комментарий к правке в коде.</span>
                 <span class="skill-arrow" aria-hidden="true">→</span>
               </a>
             </li>
             <li>
               <a href="Semi_education/reading/reading.html" data-skill="reading">
-                <span class="skill-name skill-label" lang="en">Reading
-                  <span class="skill-particles" aria-hidden="true">
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                  </span>
-                </span>
+                <svg class="skill-glyph" viewBox="0 0 48 42" aria-hidden="true" focusable="false">
+                  <use class="book-spread" href="#book-spread"/>
+                  <use class="book-leaf" href="#book-leaf"/>
+                  <use class="book-ribbon" href="#book-ribbon"/>
+                </svg>
+                <span class="skill-name skill-label" lang="en">Reading</span>
                 <span class="skill-summary">Разбери сообщение команды или короткую историю.</span>
                 <span class="skill-arrow" aria-hidden="true">→</span>
               </a>
@@ -387,7 +407,6 @@
               </pattern>
             </defs>
 
-            <!-- Полутоновый фон и торшер за диваном. -->
             <path d="M79 231C71 118 177 47 308 42C456 22 619 80 686 227Z" fill="#183d33"/>
             <g clip-path="url(#couch-backdrop)">
               <circle cx="471" cy="79" r="119" fill="#1e493d"/>
@@ -403,7 +422,6 @@
             <ellipse cx="372" cy="283" rx="298" ry="15" fill="url(#couch-light-dots)" opacity=".36"/>
             <path d="M111 263H128L126 282H116ZM605 262H623L618 282H608Z" fill="#8eb69b" stroke="#051f20" stroke-width="2"/>
 
-            <!-- Спинка, сиденье и подушка, на которую опирается затылок. -->
             <path d="M106 205 110 144Q112 126 132 126H586Q609 126 612 146L622 206 605 241H121Z"
                   fill="#285146" stroke="#051f20" stroke-width="2"/>
             <path d="M121 140Q133 134 150 134H581Q596 134 602 141M369 132V205"
@@ -421,7 +439,6 @@
                   fill="url(#couch-ink-dots)" opacity=".7"/>
             <path d="M144 162 174 155M153 214 208 209" stroke="#eae6d5" stroke-width="1.5" opacity=".62"/>
 
-            <!-- Дальняя рука поддерживает телефон снизу. -->
             <path d="M233 173 293 185 329 124" fill="none" stroke="#bdb89b" stroke-width="17"
                   stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M233 173 258 179" fill="none" stroke="#628873" stroke-width="28" stroke-linecap="round"/>
@@ -450,7 +467,6 @@
                   fill="#eae6d5" stroke="#173b33" stroke-width="1.6"/>
             <path d="M571 204 567 217M575 204 571 217" stroke="#668774" stroke-width="1.6"/>
 
-            <!-- Профиль повернут к свету экрана, очки и причёска как у героя на главной. -->
             <g transform="translate(184 160) rotate(-28)">
               <path d="M-25-21C-18-37 6-39 24-26Q32-21 31-8L39 1Q42 6 33 9L32 18Q29 31 13 31L-13 22 -24 8Z" fill="#eae6d5"/>
               <path d="M-22-5Q-9 5-1 16L5 27-13 22-26 7Z" fill="url(#couch-ink-dots)" opacity=".72"/>
@@ -462,7 +478,6 @@
               <path d="M24 17Q28 18 32 16" fill="none" stroke="#37554b" stroke-width="1.35" stroke-linecap="round"/>
             </g>
 
-            <!-- Передняя рука лежит на боку; указательный палец двигается по стеклу. -->
             <path d="M238 179 283 214Q286 216 289 209L308 132" fill="none" stroke="#eae6d5" stroke-width="15"
                   stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M237 179 257 195" fill="none" stroke="#8eb69b" stroke-width="30" stroke-linecap="round"/>

@@ -133,7 +133,6 @@ h1 span {
   border-bottom: 1px solid var(--line);
 }
 
-/* Список сценариев и задание */
 .speaking-layout {
   display: grid;
   grid-template-columns: minmax(210px, 1fr) minmax(0, 2.618fr);
@@ -242,7 +241,6 @@ h1 span {
   color: var(--line);
 }
 
-/* Запись и разбор ответа */
 .answer-panel {
   padding-inline: 0;
   border: 0;
@@ -332,7 +330,6 @@ h1 span {
 
 #answer-transcript::placeholder { color: var(--sage); }
 
-/* Диалог и поле ответа */
 .dialogue-heading {
   display: flex;
   align-items: start;
@@ -433,7 +430,6 @@ h1 span {
   .speaking-heading { gap: 16px; }
 }
 
-/* Содержимое появляется без перекрытия страницы. */
 .intro { display: none; }
 
 

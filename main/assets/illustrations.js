@@ -66,7 +66,6 @@
     }
 
     illustration.addEventListener("load", initialize);
-    // При возврате назад SVG может уже находиться в кэше браузера.
     initialize();
   });
 

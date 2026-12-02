@@ -135,7 +135,6 @@ textarea:focus-visible {
   text-underline-offset: 4px;
 }
 
-/* Заголовок и цитата */
 .heading {
   display: grid;
   grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
@@ -185,7 +184,6 @@ h1 span {
   color: var(--accent);
 }
 
-/* Форма и список слов */
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr);
@@ -729,7 +727,6 @@ h3 {
   font-size: 11px;
 }
 
-/* Вкладки и карточки */
 .vocabulary-tabs {
   display: flex;
   gap: 28px;
@@ -825,7 +822,6 @@ h3 {
   min-height: 410px;
   padding: 32px 24px 48px;
   overflow: hidden;
-  /* Края мягко растворяются, вместо резкого обрезания карточки. */
   mask-image:
     linear-gradient(to right, transparent, #000 var(--edge-fade), #000 calc(100% - var(--edge-fade)), transparent),
     linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent);
@@ -877,7 +873,6 @@ h3 {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  /* Перемещением и затуханием управляет одна анимация в vocabulary-cards.js. */
   transition: none;
 }
 
@@ -1028,7 +1023,6 @@ h3 {
 .card-feedback { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; min-height: 48px; margin-top: 16px; }
 .card-feedback p { margin: 0; color: var(--sage); font-size: 12px; line-height: 1.6; }
 
-/* Анимация входа */
 .intro { display: none; }
 
 

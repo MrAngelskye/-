@@ -87,7 +87,6 @@ h1 { margin: 0; color: var(--paper); font: 400 clamp(2.9rem, 7vw, 5.25rem)/1.03 
 h1 span { color: var(--accent); }
 .description { max-width: 39ch; margin: 0 0 4px; color: var(--sage); font-size: 1.0625rem; }
 
-/* Сначала выбираем задачу, затем работаем с одним черновиком. */
 .task-navigation { margin-block: 8px 34px; border-bottom: 1px solid var(--line); }
 #writing-tasks { display: flex; flex-wrap: wrap; column-gap: clamp(16px, 3vw, 34px); }
 #writing-tasks button {

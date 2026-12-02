@@ -121,7 +121,6 @@ h1 span {
   color: var(--accent);
 }
 
-/* Заголовок и цитата */
 .reading-heading {
   display: grid;
   grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
@@ -163,7 +162,6 @@ h1 span {
   text-underline-offset: 3px;
 }
 
-/* Список текстов */
 #catalog,
 #reading-lesson {
   margin-top: clamp(24px, 5vw, 48px);
@@ -245,7 +243,6 @@ h1 span {
 .reading-button { color: var(--night); background: var(--mint); }
 .reading-button:hover { background: var(--sage); }
 
-/* Текст и перевод */
 .lesson-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -344,7 +341,6 @@ h1 span {
   margin-top: 12px;
 }
 
-/* Проверка понимания текста */
 .reading-quiz {
   padding: 28px 0 0;
   border-top: 1px solid var(--line);
@@ -420,7 +416,6 @@ h1 span {
   .lesson-link { grid-template-columns: minmax(0, 1fr); gap: 9px; }
 }
 
-/* Анимация входа */
 .intro { display: none; }
 
 

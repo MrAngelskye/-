@@ -31,11 +31,11 @@ export function textParts(interaction) {
 export async function requestGemini({key, payload, signal, timeout = 70000}) {
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(timeout)]);
   try {
-    // Повторяем только явную перегрузку. Отмена и остальные ошибки не запускают новый запрос.
     for (let attempt = 0; attempt < 2; attempt += 1) {
       deadline.throwIfAborted();
       const response = await fetch(endpoint, {
         method: "POST",
+        redirect: "error",
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": key,

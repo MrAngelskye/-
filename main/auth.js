@@ -10,6 +10,15 @@ const mode = registration ? "register" : "login";
 const title = registration ? "Регистрация" : "Вход";
 const submitText = registration ? "Создать аккаунт" : "Войти";
 let activeRequest = null;
+const captcha = document.getElementById("captcha");
+const captchaInput = document.getElementById("captcha-answer");
+const captchaStatus = document.getElementById("captcha-status");
+const captchaImage = document.getElementById("captcha-image");
+const captchaAudio = document.getElementById("captcha-audio");
+const captchaListen = document.getElementById("captcha-listen");
+const captchaRefresh = document.getElementById("captcha-refresh");
+let challengeId = "";
+let challengeRequest = null;
 
 document.title = title + " — StackPhrase";
 document.getElementById("login-title").textContent = title;
@@ -25,6 +34,80 @@ document.querySelectorAll("[data-auth-mode]").forEach(link => {
   if (link.dataset.authMode === mode) link.setAttribute("aria-current", "page");
 });
 
+function clearChallenge() {
+  challengeRequest?.abort();
+  challengeRequest = null;
+  challengeId = "";
+  captchaInput.value = "";
+  captchaInput.removeAttribute("aria-invalid");
+  captchaImage.hidden = true;
+  captchaImage.removeAttribute("src");
+  captchaAudio.pause();
+  captchaAudio.removeAttribute("src");
+  captchaAudio.load();
+  captchaListen.disabled = true;
+  captchaListen.textContent = "Прослушать код";
+}
+
+async function loadChallenge(focus = false) {
+  clearChallenge();
+  setSubmitting(false);
+  if (!["http:", "https:"].includes(location.protocol)) {
+    captchaStatus.textContent = "Для входа открой сайт через Start-Speaking.cmd.";
+    return;
+  }
+  const controller = new AbortController();
+  challengeRequest = controller;
+  captchaRefresh.disabled = true;
+  captchaStatus.textContent = "Загружаем код…";
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch("/auth-api/captcha", {
+      credentials: "same-origin", cache: "no-store", signal: controller.signal
+    });
+    const result = await response.json();
+    if (challengeRequest !== controller) return;
+    if (!response.ok) throw new Error(result.error || "Попробуй запросить код ещё раз.");
+    challengeId = result.id;
+    captchaImage.src = result.imageUrl;
+    captchaImage.hidden = false;
+    captchaAudio.src = result.audioUrl;
+    captchaListen.disabled = false;
+    captchaStatus.textContent = "";
+    if (focus) captchaInput.focus();
+  } catch (error) {
+    if (challengeRequest !== controller) return;
+    captchaStatus.textContent = error.message && !(error instanceof TypeError || error instanceof SyntaxError || error.name === "AbortError")
+      ? error.message : "Не удалось загрузить проверку. Нажми «Новый код».";
+  } finally {
+    clearTimeout(timeout);
+    if (challengeRequest === controller) {
+      challengeRequest = null;
+      captchaRefresh.disabled = false;
+      setSubmitting(false);
+    }
+  }
+}
+
+if (!registration) {
+  captcha.hidden = false;
+  captcha.disabled = false;
+  captchaRefresh.addEventListener("click", () => loadChallenge(true));
+  captchaListen.addEventListener("click", async () => {
+    if (!captchaAudio.paused) { captchaAudio.pause(); return; }
+    const id = challengeId;
+    captchaAudio.currentTime = 0;
+    try { await captchaAudio.play(); }
+    catch { if (challengeId === id) captchaStatus.textContent = "Не удалось воспроизвести аудио. Нажми «Новый код»."; }
+  });
+  captchaAudio.addEventListener("playing", () => { captchaListen.textContent = "Остановить аудио"; });
+  captchaAudio.addEventListener("pause", () => { captchaListen.textContent = "Прослушать код"; });
+  captchaImage.addEventListener("error", () => {
+    if (challengeId) captchaStatus.textContent = "Картинка не загрузилась. Прослушай код или нажми «Новый код».";
+  });
+  loadChallenge();
+}
+
 showPassword.addEventListener("change", () => {
   passwordInput.type = showPassword.checked ? "text" : "password";
 });
@@ -36,23 +119,25 @@ window.addEventListener("pagehide", () => {
   showPassword.checked = false;
   activeRequest?.abort();
   activeRequest = null;
+  if (!registration) clearChallenge();
   setSubmitting(false);
 });
 
 window.addEventListener("pageshow", event => {
   if (!event.persisted) return;
-  // После возврата из истории браузеру нужен исходный стиль перед запуском анимации.
   document.body.getBoundingClientRect();
   document.body.classList.add("auth-entering");
   errorMessage.hidden = true;
   loginInput.removeAttribute("aria-invalid");
   passwordInput.removeAttribute("aria-invalid");
+  if (!registration) loadChallenge();
 });
 
 form.addEventListener("input", () => {
   errorMessage.hidden = true;
   loginInput.removeAttribute("aria-invalid");
   passwordInput.removeAttribute("aria-invalid");
+  captchaInput.removeAttribute("aria-invalid");
 });
 
 form.addEventListener("submit", async event => {
@@ -68,17 +153,25 @@ form.addEventListener("submit", async event => {
   activeRequest = controller;
   setSubmitting(true);
   const timeout = setTimeout(() => controller.abort(), 15000);
+  let needsChallenge = !registration;
+  let focusChallenge = false;
   try {
+    const payload = {login: loginInput.value, password: passwordInput.value};
+    if (!registration) {
+      payload.captchaId = challengeId;
+      payload.captchaAnswer = captchaInput.value;
+    }
     const response = await fetch("/auth-api/" + mode, {
       method: "POST",
       credentials: "same-origin",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({login: loginInput.value, password: passwordInput.value}),
+      body: JSON.stringify(payload),
       signal: controller.signal
     });
     const result = await response.json().catch(() => null);
     if (activeRequest !== controller) return;
     if (!response.ok) {
+      focusChallenge = result?.field === "captcha";
       showError(result?.error || "Сервер пока не принимает вход. Перезапусти Start-Speaking.cmd.", result?.field);
       return;
     }
@@ -86,6 +179,7 @@ form.addEventListener("submit", async event => {
       showError("Сервер вернул неполный ответ. Попробуй ещё раз.");
       return;
     }
+    needsChallenge = false;
     window.location.assign("home.html");
   } catch (error) {
     if (activeRequest !== controller) return;
@@ -97,12 +191,14 @@ form.addEventListener("submit", async event => {
     if (activeRequest === controller) {
       activeRequest = null;
       setSubmitting(false);
+      if (needsChallenge) loadChallenge(focusChallenge);
     }
   }
 });
 
 function setSubmitting(busy) {
-  submitButton.disabled = busy;
+  submitButton.disabled = busy || (!registration && !challengeId);
+  captcha.disabled = busy || registration;
   if (busy) {
     form.setAttribute("aria-busy", "true");
     submitLabel.textContent = registration ? "Создаём аккаунт…" : "Входим…";

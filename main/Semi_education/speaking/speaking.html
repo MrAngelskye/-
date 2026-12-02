@@ -76,7 +76,7 @@
               <button id="record-start" class="secondary" type="button">Только запись</button>
               <button id="record-stop" type="button" hidden>Остановить запись</button>
             </div>
-            <p id="ai-privacy" class="notice">При выборе «Записать и отправить» запись отправится в диалог после остановки. Запись — до 60 секунд.</p>
+            <p id="ai-privacy" class="notice">Кнопка «Записать и отправить» передаст запись в Google Gemini после остановки. В режиме «Только запись» ты решаешь, отправлять ли её на разбор. Длительность — до 60 секунд.</p>
             <p id="record-message" class="notice" role="status">Можно сначала прослушать себя, а затем отправить запись в диалог.</p>
             <div id="record-result" class="record-result" hidden>
               <p id="record-label" class="record-label"></p>
@@ -101,6 +101,7 @@
               <button id="new-dialogue" class="secondary" type="button">Новый диалог</button>
             </div>
             <p id="ai-connection" class="notice" role="status"></p>
+            <button id="retry-speaking-connection" class="secondary" type="button" hidden>Проверить подключение</button>
             <p class="notice">Текст помогает проверить формулировки. Ориентировочные подсказки по звучанию можно сверить с записью и образцом.</p>
             <a class="chat-jump" href="#answer-transcript">К полю ответа ↓</a>
             <p id="word-keys" class="screen-reader-only">Стрелки выбирают слово. Enter воспроизводит запись с этого места.</p>

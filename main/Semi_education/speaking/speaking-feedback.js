@@ -10,6 +10,7 @@ const speakingFeedback = (() => {
   const status = element("analysis-status");
   const elapsed = element("analysis-elapsed");
   const connection = element("ai-connection");
+  const retryConnection = element("retry-speaking-connection");
   const log = element("speaking-chat");
   const listen = element("listen-phrase");
   const drafts = new Map();
@@ -44,10 +45,17 @@ const speakingFeedback = (() => {
   }
 
   function cancelRequest(message = "") {
+    restoreTextForRetry(request);
     request?.controller.abort();
     request = undefined;
     status.textContent = message;
     updateButtons();
+  }
+
+  function restoreTextForRetry(token) {
+    if (!token?.user || token.recording) return;
+    draft.retry = token.user;
+    if (!composer.value) composer.value = draft.text = token.user.text;
   }
 
   function paragraph(text, className = "") {
@@ -196,7 +204,6 @@ const speakingFeedback = (() => {
     status.textContent = "Сообщения остались в диалоге.";
   }
 
-  // Отмена работает и во время подготовки звука в браузере.
   function cancellable(promise, signal) {
     return new Promise((resolve, reject) => {
       if (signal.aborted) return reject(signal.reason);
@@ -372,10 +379,7 @@ const speakingFeedback = (() => {
         status.textContent = token.timedOut ? "Ответ не пришёл за две минуты. Запись и переписка сохранены. Попробуй короткую фразу или отправь текст."
           : token.controller.signal.aborted ? "Отправка отменена."
             : error.name === "Error" ? error.message : "Связь прервалась. Попробуй отправить ответ ещё раз.";
-        if (source === "text" && token.user) {
-          draft.retry = token.user;
-          if (!composer.value) composer.value = draft.text = text;
-        }
+        restoreTextForRetry(token);
         if (token.transcribed && !token.controller.signal.aborted) status.textContent += " Слова сохранены в диалоге. Можно исправить и отправить их текстом.";
       }
     } finally {
@@ -472,6 +476,7 @@ const speakingFeedback = (() => {
       connection.textContent = "Для диалога открой Speaking через Start-Speaking.cmd.";
       return;
     }
+    retryConnection.disabled = true;
     try {
       const response = await fetch("/speaking-api/status", {cache: "no-store", signal: AbortSignal.timeout(8000)});
       const result = await response.json();
@@ -480,12 +485,13 @@ const speakingFeedback = (() => {
     } catch {
       connection.textContent = "Диалог недоступен по этому адресу. Запусти Start-Speaking.cmd и открой адрес из окна запуска.";
     }
+    retryConnection.hidden = available;
+    retryConnection.disabled = false;
     updateButtons();
   }
 
-  const ready = connect();
   return {
-    ready,
+    connect,
     get available() { return available; },
     select, setCaptureBusy, setRecording, removeRecording,
     analyzeRecording: () => submit("audio"),

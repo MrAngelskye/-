@@ -385,5 +385,7 @@
 
   selectScenario(speakingScenarios[0]);
   byId("speaking-practice").hidden = false;
-  speakingFeedback.ready.then(updateRecordControls);
+  const checkConnection = () => speakingFeedback.connect().then(updateRecordControls);
+  byId("retry-speaking-connection").addEventListener("click", checkConnection);
+  checkConnection();
 })();

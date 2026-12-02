@@ -5,6 +5,10 @@
   const storageKey = "stackphrase.listening.v1";
   const lessonList = byId("lesson-list");
   const audio = byId("lesson-audio");
+  const replay = byId("replay-audio");
+  const speechStart = byId("lesson-speech-start");
+  const speechStop = byId("lesson-speech-stop");
+  const speech = typeof listeningSpeech === "undefined" ? null : listeningSpeech;
   const duration = byId("audio-duration");
   const speed = byId("audio-speed");
   const audioStatus = byId("audio-status");
@@ -28,6 +32,7 @@
   let activeLesson;
   let questionRows = [];
   let usedTranscript = false;
+  let speechSupport = "none";
 
   function readProgress() {
     const saved = {lessonId: "", bestScores: {}, firstAttempts: {}, lastAttempts: {}};
@@ -47,7 +52,6 @@
         }
       }
     } catch {
-      // Задания остаются доступны, если браузер не даёт сохранить результат.
     }
     return saved;
   }
@@ -66,7 +70,7 @@
       progress.lastAttempts[id] = attempt;
     }
     try { localStorage.setItem(storageKey, JSON.stringify(progress)); }
-    catch { /* В этой вкладке результаты всё равно видны. */ }
+    catch {}
     return attempt;
   }
 
@@ -87,7 +91,15 @@
     title.lang = "en";
     const score = textElement("span", "option-score", "");
     button.append(textElement("span", "option-level", lesson.level), title, score);
-    button.addEventListener("click", () => openLesson(lesson));
+    button.addEventListener("click", () => {
+      openLesson(lesson);
+      if (location.protocol === "http:" || location.protocol === "https:") {
+        const url = new URL(location.href);
+        url.searchParams.set("lesson", lesson.id);
+        url.hash = "listening-lesson";
+        history.replaceState(history.state, "", url);
+      }
+    });
     lessonButtons.set(lesson.id, {button, score});
     item.append(button);
     lessonList.append(item);
@@ -131,6 +143,7 @@
 
   function getSupport() {
     if (usedTranscript || transcript.open) return "transcript";
+    if (activeLesson.playback === "speech") return speechSupport;
     let played = 0;
     const ranges = audio.played;
     for (let index = 0; index < ranges.length; index += 1) played += ranges.end(index) - ranges.start(index);
@@ -147,6 +160,7 @@
   function openLesson(lesson) {
     if (lesson === activeLesson) return;
     audio.pause();
+    speech?.stop();
     activeLesson = lesson;
     byId("lesson-meta").textContent = `${lesson.level} · ${lesson.type}`;
     byId("lesson-title").textContent = lesson.title;
@@ -156,8 +170,22 @@
     );
     audioStatus.textContent = "";
     duration.hidden = true;
-    audio.src = `audio/${lesson.id}.wav`;
-    setAudioSpeed();
+    const useSpeech = lesson.playback === "speech";
+    audio.hidden = useSpeech;
+    replay.hidden = useSpeech;
+    speechStart.hidden = !useSpeech;
+    speechStop.hidden = !useSpeech;
+    speechStart.disabled = !speech?.available;
+    speechStop.disabled = true;
+    speed.disabled = useSpeech && !speech?.available;
+    if (useSpeech) {
+      audio.removeAttribute("src");
+      audio.load();
+      if (!speech?.available) audioStatus.textContent = "Этот браузер не поддерживает озвучку. Можно открыть расшифровку и выполнить задание по тексту.";
+    } else {
+      audio.src = `audio/${lesson.id}.wav`;
+      setAudioSpeed();
+    }
     resetQuiz();
     saveProgress();
     updateLessonList();
@@ -206,6 +234,7 @@
     retry.hidden = true;
     transcript.open = false;
     usedTranscript = false;
+    speechSupport = "none";
     followUp.hidden = true;
     followUp.querySelector("details").open = false;
   }
@@ -256,8 +285,13 @@
 
   quiz.addEventListener("change", () => { status.textContent = ""; });
   retry.addEventListener("click", () => {
-    audio.load();
-    setAudioSpeed();
+    speech?.stop();
+    if (activeLesson.playback !== "speech") {
+      audio.load();
+      setAudioSpeed();
+    } else if (speech?.available) {
+      audioStatus.textContent = "";
+    }
     resetQuiz();
     questionRows[0].options[0].input.focus();
   });
@@ -265,23 +299,51 @@
     if (transcript.open) usedTranscript = true;
   });
 
+  speechStart.addEventListener("click", () => {
+    const lesson = activeLesson;
+    if (lesson.playback !== "speech" || !speech?.available) return;
+    speech.speak(lesson.transcript.join("\n\n"), {
+      lang: "en-US",
+      rate: Number(speed.value),
+      onState(state, message) {
+        if (activeLesson !== lesson) return;
+        const busy = state === "loading" || state === "speaking";
+        speechStart.disabled = busy;
+        speechStop.disabled = !busy;
+        speed.disabled = busy;
+        if (state === "speaking" && speechSupport === "none") speechSupport = "partial";
+        if (state === "finished") speechSupport = "played";
+        audioStatus.textContent = message || "";
+      }
+    });
+  });
+  speechStop.addEventListener("click", () => speech?.stop());
+  audio.addEventListener("play", () => {
+    if (!audio.paused) speech?.stop();
+  });
   audio.addEventListener("loadedmetadata", () => {
-    if (!Number.isFinite(audio.duration)) return;
+    if (activeLesson.playback === "speech" || !Number.isFinite(audio.duration)) return;
     const seconds = Math.floor(audio.duration);
     duration.dateTime = `PT${seconds}S`;
     duration.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
     duration.hidden = false;
   });
-  audio.addEventListener("playing", () => { audioStatus.textContent = ""; });
+  audio.addEventListener("playing", () => {
+    if (activeLesson.playback !== "speech") audioStatus.textContent = "";
+  });
   audio.addEventListener("error", () => {
+    if (activeLesson.playback === "speech") return;
     audioStatus.textContent = "Запись не загрузилась. Нажми «С начала», чтобы попробовать ещё раз.";
   });
-  speed.addEventListener("change", setAudioSpeed);
+  speed.addEventListener("change", () => {
+    if (activeLesson.playback !== "speech") setAudioSpeed();
+  });
   audio.addEventListener("ratechange", () => {
+    if (activeLesson.playback === "speech") return;
     const current = [...speed.options].find((option) => Number(option.value) === audio.playbackRate);
     if (current) speed.value = current.value;
   });
-  byId("replay-audio").addEventListener("click", async () => {
+  replay.addEventListener("click", async () => {
     const source = audio.src;
     audioStatus.textContent = "";
     if (audio.error) audio.load();
@@ -293,7 +355,10 @@
       }
     }
   });
-  window.addEventListener("pagehide", () => audio.pause());
+  window.addEventListener("pagehide", () => {
+    audio.pause();
+    speech?.stop();
+  });
 
   listeningLessons.forEach(addLessonButton);
   const requestedLesson = new URLSearchParams(location.search).get("lesson");

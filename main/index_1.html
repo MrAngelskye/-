@@ -51,11 +51,25 @@
               Показать пароль
             </label>
 
+            <fieldset id="captcha" class="captcha field" disabled hidden>
+              <legend>Проверка входа</legend>
+              <img id="captcha-image" width="196" height="52" alt="Пять цифр проверочного кода" hidden>
+              <div class="captcha-tools">
+                <button id="captcha-listen" type="button" disabled>Прослушать код</button>
+                <button id="captcha-refresh" type="button">Новый код</button>
+              </div>
+              <audio id="captcha-audio" preload="none"></audio>
+              <label for="captcha-answer">Пять цифр с картинки или из аудио</label>
+              <input id="captcha-answer" type="text" inputmode="numeric" pattern="[0-9]{5}"
+                     maxlength="5" autocomplete="off" spellcheck="false" aria-describedby="captcha-status" required>
+              <p id="captcha-status" class="field-hint" role="status"></p>
+            </fieldset>
             <p id="login-error" class="error" role="alert" hidden></p>
 
             <button class="button" type="submit">
               <span id="submit-label">Войти</span> <span aria-hidden="true">↗</span>
             </button>
+            <p class="field-hint">Словарь, черновики и прогресс остаются в этом браузере после выхода. Их увидит любой, кто откроет сайт в том же профиле браузера.</p>
           </form>
         </div>
       </section>

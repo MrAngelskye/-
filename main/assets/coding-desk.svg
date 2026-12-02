@@ -33,7 +33,6 @@
     </style>
   </defs>
 
-  <!-- Точки остаются в пределах силуэтов, как краска на бумаге. -->
   <circle cx="320" cy="241" r="203" fill="#143a32"/>
   <g clip-path="url(#backdrop)">
     <path d="M89 340 471 27 587 178 205 485Z" fill="url(#dots)" opacity=".45"/>
@@ -44,7 +43,6 @@
   <path d="M120 227A203 203 0 0 1 446 80" fill="none" stroke="#8eb69b" stroke-opacity=".45"/>
   <ellipse cx="323" cy="477" rx="225" ry="15" fill="url(#dots)" opacity=".35"/>
 
-  <!-- Монитор и рабочий стол. -->
   <path d="M269 351 291 329H518L548 351Z" fill="#1d4036" stroke="#476b53" stroke-width="1.5"/>
   <path d="M449 291 440 338H479" fill="none" stroke="#8eb69b" stroke-width="10" stroke-linejoin="round"/>
   <path d="M422 343H482" stroke="#eae6d5" stroke-width="4" stroke-linecap="round"/>
@@ -62,7 +60,6 @@
   </g>
   <path d="M388 290H518" stroke="url(#fine-dots)" stroke-width="7"/>
 
-  <!-- Стул, ноги и свободная рука лежат за столешницей. -->
   <path d="M153 288Q130 288 133 314L140 381Q141 397 161 397H228" fill="#051f20" stroke="#235347" stroke-width="3"/>
   <path d="M177 395V459M150 469 177 459 205 469" fill="none" stroke="#8eb69b" stroke-width="5" stroke-linecap="round"/>
   <path d="M182 371 259 388 260 455" fill="none" stroke="#537a60" stroke-width="30" stroke-linejoin="round"/>
@@ -83,7 +80,6 @@
   <path d="M224 218 245 218 243 245Q233 254 222 243Z" fill="#e5d9b6"/>
   <path d="M223 243Q233 254 245 244" fill="none" stroke="#235347" stroke-width="3"/>
 
-  <!-- Голова в профиль: чашка поднимается к губам, а не просто исчезает. -->
   <g id="developer-head">
     <g transform="translate(43.2 37) scale(.82)">
     <path d="M210 175Q224 145 253 160L266 178 267 198 282 208 272 214 269 232Q245 245 224 228L214 205Z" fill="#eae6d5"/>

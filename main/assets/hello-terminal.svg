@@ -49,7 +49,6 @@
     <path d="M145 253H232M145 268H265" stroke="#8eb69b" stroke-width="3" stroke-linecap="round"/>
     <path d="M97 291H467V311H97Z" fill="url(#ink-dots)" opacity=".3"/>
   </g>
-  <!-- Маленькая тетрадь связывает редактор кода с изучением языка. -->
   <g transform="rotate(9 407 310)">
     <path d="M312 266Q351 256 407 271 447 248 510 253V365Q452 358 407 381 363 367 312 379Z" fill="#051f20"/>
     <path d="M308 257Q358 245 405 263 452 242 505 244V355Q455 350 405 370 361 355 308 366Z" fill="#8eb69b" stroke="#0b2b26" stroke-width="1.5"/>
