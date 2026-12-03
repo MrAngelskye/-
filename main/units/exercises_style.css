@@ -535,3 +535,46 @@ textarea.response {
         gap: 4px;
     }
 }
+
+.textbook-content .lesson-section h3 {
+    margin: 20px 0 8px;
+    color: var(--sage);
+    font-size: 17px;
+    line-height: 1.4;
+}
+
+.textbook-content .lesson-section li + li {
+    margin-top: 4px;
+}
+
+.textbook-content .table-scroll {
+    margin-bottom: 14px;
+}
+
+.lesson-section .lesson-data {
+    min-width: 480px;
+}
+
+.lesson-data th:first-child,
+.lesson-data td:first-child {
+    width: auto;
+    color: var(--mint);
+    text-align: left;
+}
+
+.lesson-data td p {
+    margin: 0 0 8px;
+}
+
+.lesson-data td p:last-child {
+    margin-bottom: 0;
+}
+
+select.answer {
+    cursor: pointer;
+    color-scheme: dark;
+}
+
+.blank .response {
+    flex: 1;
+}
