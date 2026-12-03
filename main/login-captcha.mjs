@@ -126,7 +126,7 @@ export function createLoginCaptcha() {
     challenges.set(id, {secret, answer, expires: now + ttlSeconds * 1000, image: renderImage(answer)});
     response.appendHeader("Set-Cookie", cookie(id, secret, ttlSeconds, secure));
     const resource = "/auth-api/captcha/" + id;
-    return {id, imageUrl: resource + "/image.png", audioUrl: resource + "/audio.wav"};
+    return {id, expiresIn: ttlSeconds, imageUrl: resource + "/image.png", audioUrl: resource + "/audio.wav"};
   }
 
   function lookup(request, id) {

@@ -29,6 +29,7 @@
             <a href="index_1.html?mode=register" data-auth-mode="register">Регистрация</a>
           </nav>
           <h1 id="login-title">Вход</h1>
+          <noscript><p class="field-hint">Для входа и регистрации включи JavaScript и обнови страницу.</p></noscript>
 
           <form id="login-form" class="login-form" method="post">
             <div class="field">
@@ -66,7 +67,7 @@
             </fieldset>
             <p id="login-error" class="error" role="alert" hidden></p>
 
-            <button class="button" type="submit">
+            <button class="button" type="submit" disabled>
               <span id="submit-label">Войти</span> <span aria-hidden="true">↗</span>
             </button>
             <p class="field-hint">Словарь, черновики и прогресс остаются в этом браузере после выхода. Их увидит любой, кто откроет сайт в том же профиле браузера.</p>

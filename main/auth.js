@@ -19,6 +19,8 @@ const captchaListen = document.getElementById("captcha-listen");
 const captchaRefresh = document.getElementById("captcha-refresh");
 let challengeId = "";
 let challengeRequest = null;
+let challengeDeadline = 0;
+let expiryTimer = 0;
 
 document.title = title + " — StackPhrase";
 document.getElementById("login-title").textContent = title;
@@ -35,6 +37,8 @@ document.querySelectorAll("[data-auth-mode]").forEach(link => {
 });
 
 function clearChallenge() {
+  clearTimeout(expiryTimer);
+  challengeDeadline = 0;
   challengeRequest?.abort();
   challengeRequest = null;
   challengeId = "";
@@ -47,6 +51,16 @@ function clearChallenge() {
   captchaAudio.load();
   captchaListen.disabled = true;
   captchaListen.textContent = "Прослушать код";
+}
+
+function expireChallenge() {
+  if (!challengeDeadline || activeRequest || Date.now() < challengeDeadline) return false;
+  const returnFocus = document.activeElement === captchaInput || document.activeElement === captchaListen;
+  clearChallenge();
+  setSubmitting(false);
+  captchaStatus.textContent = "Срок кода истёк. Нажми «Новый код».";
+  if (returnFocus) captchaRefresh.focus();
+  return true;
 }
 
 async function loadChallenge(focus = false) {
@@ -68,13 +82,20 @@ async function loadChallenge(focus = false) {
     const result = await response.json();
     if (challengeRequest !== controller) return;
     if (!response.ok) throw new Error(result.error || "Попробуй запросить код ещё раз.");
+    if (!result.id || !result.imageUrl || !result.audioUrl) {
+      throw new Error("Сервер вернул неполную проверку. Нажми «Новый код».");
+    }
     challengeId = result.id;
+    if (Number.isFinite(result.expiresIn) && result.expiresIn > 0) {
+      const lifetime = result.expiresIn * 1000;
+      challengeDeadline = Date.now() + lifetime;
+      expiryTimer = setTimeout(expireChallenge, lifetime);
+    }
     captchaImage.src = result.imageUrl;
     captchaImage.hidden = false;
     captchaAudio.src = result.audioUrl;
     captchaListen.disabled = false;
     captchaStatus.textContent = "";
-    if (focus) captchaInput.focus();
   } catch (error) {
     if (challengeRequest !== controller) return;
     captchaStatus.textContent = error.message && !(error instanceof TypeError || error instanceof SyntaxError || error.name === "AbortError")
@@ -85,6 +106,7 @@ async function loadChallenge(focus = false) {
       challengeRequest = null;
       captchaRefresh.disabled = false;
       setSubmitting(false);
+      if (focus && challengeId) captchaInput.focus();
     }
   }
 }
@@ -102,11 +124,12 @@ if (!registration) {
   });
   captchaAudio.addEventListener("playing", () => { captchaListen.textContent = "Остановить аудио"; });
   captchaAudio.addEventListener("pause", () => { captchaListen.textContent = "Прослушать код"; });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) expireChallenge(); });
   captchaImage.addEventListener("error", () => {
     if (challengeId) captchaStatus.textContent = "Картинка не загрузилась. Прослушай код или нажми «Новый код».";
   });
   loadChallenge();
-}
+} else setSubmitting(false);
 
 showPassword.addEventListener("change", () => {
   passwordInput.type = showPassword.checked ? "text" : "password";
@@ -143,6 +166,10 @@ form.addEventListener("input", () => {
 form.addEventListener("submit", async event => {
   event.preventDefault();
   if (submitButton.disabled) return;
+  if (!registration && expireChallenge()) {
+    captchaRefresh.focus();
+    return;
+  }
   errorMessage.hidden = true;
   if (!["http:", "https:"].includes(location.protocol)) {
     showError("Для входа и регистрации открой сайт через Start-Speaking.cmd.");
@@ -199,6 +226,7 @@ form.addEventListener("submit", async event => {
 function setSubmitting(busy) {
   submitButton.disabled = busy || (!registration && !challengeId);
   captcha.disabled = busy || registration;
+  captchaInput.disabled = busy || !challengeId;
   if (busy) {
     form.setAttribute("aria-busy", "true");
     submitLabel.textContent = registration ? "Создаём аккаунт…" : "Входим…";

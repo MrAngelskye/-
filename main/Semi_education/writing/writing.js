@@ -14,6 +14,7 @@
   const checkedDraft = byId("checked-draft");
   const retryConnection = byId("retry-writing-connection");
   const drafts = new Map();
+  const unsavedChanges = new Map();
   let task;
   let pending;
   let available = false;
@@ -62,16 +63,25 @@
       : editor.value ? "Черновик сохранён в этом браузере." : "Черновик будет сохраняться автоматически.";
   }
 
-  function saveDraft(changes) {
+  function flushDrafts() {
+    if (!unsavedChanges.size) return;
     try {
       const saved = readSavedDrafts();
-      saved[task.id] = {...saved[task.id], ...changes};
+      for (const [id, changes] of unsavedChanges) {
+        saved[id] = {...saved[id], ...changes};
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      unsavedChanges.clear();
       storageProblem = false;
     } catch {
       storageProblem = true;
     }
     showSaveState();
+  }
+
+  function saveDraft(changes) {
+    unsavedChanges.set(task.id, {...unsavedChanges.get(task.id), ...changes});
+    flushDrafts();
   }
 
   function wordCount(text) {
@@ -333,7 +343,10 @@
   check.addEventListener("click", reviewText);
   retryConnection.addEventListener("click", connect);
   cancel.addEventListener("click", () => stopReview("Проверка отменена. Текст остался в поле."));
-  window.addEventListener("pagehide", () => stopReview());
+  window.addEventListener("pagehide", () => {
+    stopReview();
+    flushDrafts();
+  });
   const taskId = new URLSearchParams(location.search).get("task");
   selectTask(writingTasks.find(item => item.id === taskId) ?? writingTasks[0]);
   byId("writing-workspace").hidden = false;
