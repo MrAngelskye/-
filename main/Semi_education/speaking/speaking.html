@@ -8,6 +8,9 @@
   <link rel="icon" type="image/svg+xml" href="../../assets/stackphrase.svg">
   <link rel="stylesheet" href="speaking.css">
   <link rel="stylesheet" href="../../assets/practice-navigation.css">
+  <link rel="stylesheet" href="../../assets/study-calendar.css">
+  <script src="../../assets/study-activity.js" defer></script>
+  <script src="../../assets/study-calendar.js" defer></script>
   <script src="speaking-scenarios.js" defer></script>
   <script src="speaking-feedback.js" defer></script>
   <script src="speaking.js" defer></script>
@@ -27,6 +30,7 @@
         <a href="../reading/reading.html" lang="en">Reading</a>
       </nav>
       <a class="back-link" href="../../home.html">← На главную</a>
+      <span data-study-streak></span>
     </header>
     <main class="content">
       <div class="speaking-heading">
@@ -72,16 +76,16 @@
               <p id="listen-status" class="notice" role="status"></p>
             </div>
             <div class="record-actions">
-              <button id="record-analyze" type="button" aria-describedby="ai-privacy" disabled>Записать и отправить</button>
-              <button id="record-start" class="secondary" type="button">Только запись</button>
+              <button id="record-analyze" type="button" aria-describedby="ai-privacy" hidden disabled>Записать и отправить</button>
+              <button id="record-start" type="button">Записать ответ</button>
               <button id="record-stop" type="button" hidden>Остановить запись</button>
             </div>
-            <p id="ai-privacy" class="notice">Кнопка «Записать и отправить» передаст запись в Google Gemini после остановки. В режиме «Только запись» ты решаешь, отправлять ли её на разбор. Длительность — до 60 секунд.</p>
-            <p id="record-message" class="notice" role="status">Можно сначала прослушать себя, а затем отправить запись в диалог.</p>
+            <p id="ai-privacy" class="notice" hidden>«Записать и отправить» передаст запись в Google Gemini после остановки. Не сообщай личные данные. Для практики без отправки выбери «Записать ответ».</p>
+            <p id="record-message" class="notice" role="status">Запиши до 60 секунд речи. Прослушай себя и сравни две попытки в этой вкладке.</p>
             <div id="record-result" class="record-result" hidden>
               <p id="record-label" class="record-label"></p>
               <audio id="answer-audio" controls aria-labelledby="record-label"></audio>
-              <a class="secondary" href="#feedback-title">К диалогу ↓</a>
+              <a class="secondary" href="#review-title">К самопроверке ↓</a>
               <a id="record-download" class="secondary" download>Скачать запись ↓</a>
               <button id="record-clear" class="secondary" type="button">Удалить запись</button>
               <div id="previous-recording" class="record-comparison" hidden>
@@ -92,7 +96,7 @@
             </div>
           </section>
 
-          <section id="analysis-panel" class="answer-panel dialogue-panel" aria-labelledby="feedback-title">
+          <section id="analysis-panel" class="answer-panel dialogue-panel" aria-labelledby="feedback-title" hidden>
             <div class="dialogue-heading">
               <div>
                 <p class="eyebrow">Практика в диалоге</p>

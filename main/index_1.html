@@ -7,6 +7,9 @@
   <title>Вход — StackPhrase</title>
   <link rel="icon" type="image/svg+xml" href="assets/stackphrase.svg">
   <link rel="stylesheet" href="index_1.css">
+  <link rel="stylesheet" href="assets/study-calendar.css">
+  <script src="assets/study-activity.js" defer></script>
+  <script src="assets/study-calendar.js" defer></script>
   <script src="auth.js" defer></script>
 </head>
 <body class="auth-entering">
@@ -19,16 +22,19 @@
         StackPhrase
       </a>
       <a class="home-link" href="home.html">← На главную</a>
+      <span data-study-streak></span>
     </header>
 
     <main class="spread" id="content">
       <section class="login-panel" aria-labelledby="login-title">
         <div class="login-content">
-          <nav class="auth-modes" aria-label="Вход и регистрация">
-            <a href="index_1.html" data-auth-mode="login">Вход</a>
-            <a href="index_1.html?mode=register" data-auth-mode="register">Регистрация</a>
-          </nav>
-          <h1 id="login-title">Вход</h1>
+          <header class="auth-heading">
+            <h1 id="login-title">Вход</h1>
+            <nav class="auth-modes" aria-label="Вход и регистрация">
+              <a href="index_1.html" data-auth-mode="login">Войти</a>
+              <a href="index_1.html?mode=register" data-auth-mode="register">Регистрация</a>
+            </nav>
+          </header>
           <noscript><p class="field-hint">Для входа и регистрации включи JavaScript и обнови страницу.</p></noscript>
 
           <form id="login-form" class="login-form" method="post">
@@ -41,37 +47,56 @@
             </div>
 
             <div class="field">
-              <label for="password">Пароль</label>
+              <div class="password-row">
+                <label for="password">Пароль</label>
+                <label class="password-option">
+                  <input id="show-password" type="checkbox" aria-label="Показать пароль">
+                  Показать
+                </label>
+              </div>
               <input id="password" name="password" type="password" autocomplete="current-password"
                      minlength="8" maxlength="128" aria-describedby="password-hint" required>
               <p class="field-hint" id="password-hint" hidden>От 8 до 128 символов.</p>
             </div>
 
-            <label class="password-option">
-              <input id="show-password" type="checkbox">
-              Показать пароль
-            </label>
-
             <fieldset id="captcha" class="captcha field" disabled hidden>
               <legend>Проверка входа</legend>
-              <img id="captcha-image" width="196" height="52" alt="Пять цифр проверочного кода" hidden>
-              <div class="captcha-tools">
-                <button id="captcha-listen" type="button" disabled>Прослушать код</button>
-                <button id="captcha-refresh" type="button">Новый код</button>
+              <div class="captcha-challenge">
+                <img id="captcha-image" width="196" height="52" alt="Пять цифр проверочного кода" hidden>
+                <div class="captcha-tools">
+                  <button id="captcha-listen" type="button" disabled>Прослушать код</button>
+                  <button id="captcha-refresh" type="button">Новый код</button>
+                </div>
               </div>
               <audio id="captcha-audio" preload="none"></audio>
-              <label for="captcha-answer">Пять цифр с картинки или из аудио</label>
+              <label for="captcha-answer">Пять цифр с картинки или из аудио на английском</label>
               <input id="captcha-answer" type="text" inputmode="numeric" pattern="[0-9]{5}"
                      maxlength="5" autocomplete="off" spellcheck="false" aria-describedby="captcha-status" required>
               <p id="captcha-status" class="field-hint" role="status"></p>
             </fieldset>
             <p id="login-error" class="error" role="alert" hidden></p>
 
+            <p class="registration-note" id="registration-note" hidden>
+              Перед регистрацией прочитай <a href="terms.html" target="_blank" rel="noopener">пользовательское соглашение</a>
+              и узнай, <a href="terms.html#privacy" target="_blank" rel="noopener">как хранятся данные</a>.
+            </p>
             <button class="button" type="submit" disabled>
               <span id="submit-label">Войти</span> <span aria-hidden="true">↗</span>
             </button>
-            <p class="field-hint">Словарь, черновики и прогресс остаются в этом браузере после выхода. Их увидит любой, кто откроет сайт в том же профиле браузера.</p>
           </form>
+          <details class="google-option">
+            <summary>
+              <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.2"/>
+                <path d="M5.3 19.1C6 12.6 18 12.6 18.7 19.1"/>
+              </svg>
+              <span>Вход через Google</span>
+              <small>В разработке</small>
+            </summary>
+            <p>Google пока не подключён. Используй логин и пароль StackPhrase или <a href="home.html">занимайся без входа</a>.</p>
+            <p>Здесь не нужно вводить пароль от Google.</p>
+          </details>
+          <p class="device-note">В аккаунте сохраняется календарь занятий. Словарь, черновики и ответы видны всем, кто использует этот профиль браузера. <a href="terms.html#privacy" target="_blank" rel="noopener">Подробнее</a></p>
         </div>
       </section>
 
@@ -106,7 +131,10 @@
     </main>
 
     <footer class="footer">
-      <span lang="en">StackPhrase</span>
+      <a href="terms.html" target="_blank" rel="noopener">Соглашение</a>
+      <a href="terms.html#privacy" target="_blank" rel="noopener">Конфиденциальность</a>
+      <a href="terms.html#contacts" target="_blank" rel="noopener">Контакты</a>
+      <a href="credits.html" target="_blank" rel="noopener">Материалы и лицензии</a>
     </footer>
   </div>
 </body>

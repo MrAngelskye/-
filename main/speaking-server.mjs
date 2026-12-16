@@ -15,7 +15,8 @@ try {
   if (error.code !== "ENOENT") throw new Error("Не удалось прочитать настройки .env.");
 }
 
-const key = process.env.GEMINI_API_KEY?.trim();
+const studentMode = process.env.STACKPHRASE_AUDIENCE !== "adults-only";
+const key = studentMode ? undefined : process.env.GEMINI_API_KEY?.trim();
 const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite";
 const transcriptionModel = process.env.GEMINI_TRANSCRIPTION_MODEL?.trim() || "gemini-3.5-transcribe";
 const port = Number(process.env.STACKPHRASE_PORT || 5207);
@@ -116,6 +117,7 @@ async function analyze(request, response, origin, source) {
   if (request.method !== "POST" || request.headers.origin !== origin) {
     throw new SpeakingError(403, "Открой страницу через сервер проекта.");
   }
+  if (studentMode) throw new SpeakingError(403, "В учебном режиме внешняя проверка ответов отключена.");
   if (!configured) throw new SpeakingError(503, "Gemini пока не подключён. Добавь ключ API в настройки сервера.");
   if (analyzing) throw new SpeakingError(409, "Другой ответ ещё разбирается. Дождись результата.");
   const now = Date.now();
@@ -207,6 +209,33 @@ async function analyze(request, response, origin, source) {
   }
 }
 
+const licensePaths = new Set([
+  "/assets/fonts/roboto-condensed/LICENSE.txt",
+  "/assets/fonts/source-sans-3/LICENSE.md",
+  "/assets/fonts/source-serif-4/LICENSE.md"
+]);
+
+function includeStudyTools(page, path) {
+  let html = page.toString("utf8");
+  const tools = [];
+  if (!html.includes("assets/study-calendar.css")) {
+    tools.push('<link rel="stylesheet" href="/assets/study-calendar.css">');
+  }
+  if (!html.includes("assets/study-activity.js")) {
+    tools.push('<script src="/assets/study-activity.js" defer></script>');
+  }
+  if (!html.includes("assets/study-calendar.js")) {
+    tools.push('<script src="/assets/study-calendar.js" defer></script>');
+  }
+  if (path.startsWith("/units/") && !html.includes("assets/study-textbook.js")) {
+    tools.push('<script src="/assets/study-textbook.js" defer></script>');
+    const credit = '<p lang="ru">Г. К. Ескатова. <cite lang="en">English for IT students</cite>. ЭСПИ, 2022. <a href="/credits.html#book"><u>Об издании</u></a></p>';
+    html = html.replace(/<\/h1>/i, "</h1>" + credit);
+  }
+  if (!tools.length) return page;
+  return html.replace(/<\/head>/i, tools.join("\n") + "\n</head>");
+}
+
 const server = createServer({maxHeaderSize: 16 * 1024, requestTimeout: 30000}, async (request, response) => {
   try {
     const requestHost = request.headers.host;
@@ -217,7 +246,7 @@ const server = createServer({maxHeaderSize: 16 * 1024, requestTimeout: 30000}, a
     if (await auth.handle(request, response, url, origin)) return;
 
     if (url.pathname === "/speaking-api/status" && request.method === "GET") {
-      return json(response, 200, {configured, provider: "Gemini", maxSeconds: AUDIO_SECONDS_LIMIT});
+      return json(response, 200, {configured, studentMode, provider: configured ? "Gemini" : null, maxSeconds: AUDIO_SECONDS_LIMIT});
     }
     if (url.pathname === "/speaking-api/analyze") return await analyze(request, response, origin, "audio");
     if (url.pathname === "/speaking-api/review") return await analyze(request, response, origin, "text");
@@ -232,8 +261,7 @@ const server = createServer({maxHeaderSize: 16 * 1024, requestTimeout: 30000}, a
       return response.end();
     }
     const path = url.pathname === "/" || url.pathname === "/home.html" ? "/index.html" : decodeURIComponent(url.pathname);
-    const listeningAudio = /^\/Semi_education\/listening\/audio\/[a-z0-9-]+\.wav$/.test(path);
-    const contentType = listeningAudio ? "audio/wav" : types[extname(path).toLowerCase()];
+    const contentType = licensePaths.has(path) ? "text/plain; charset=utf-8" : types[extname(path).toLowerCase()];
     if (!contentType || !/^\/[a-z0-9_./ -]+$/i.test(path) || path.split("/").some(part => part.startsWith("."))) {
       return response.writeHead(404).end();
     }
@@ -251,9 +279,9 @@ const server = createServer({maxHeaderSize: 16 * 1024, requestTimeout: 30000}, a
       headers["Content-Security-Policy"] = "frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
       headers["X-Frame-Options"] = "DENY";
     }
-    if (listeningAudio || [".mp4", ".webm"].includes(extname(path).toLowerCase())) return sendMedia(request, response, headers, body);
+    if ([".mp4", ".webm"].includes(extname(path).toLowerCase())) return sendMedia(request, response, headers, body);
     response.writeHead(200, headers);
-    response.end(body);
+    response.end(contentType === types[".html"] ? includeStudyTools(body, path) : body);
   } catch (error) {
     if (response.destroyed || response.writableEnded) return;
     if (request.url?.startsWith("/speaking-api") || request.url?.startsWith("/writing-api")) {
@@ -272,6 +300,7 @@ const server = createServer({maxHeaderSize: 16 * 1024, requestTimeout: 30000}, a
 server.listen(port, "127.0.0.1", () => {
   console.log("StackPhrase: http://127.0.0.1:" + port + "/home.html");
   console.log("Speaking: http://127.0.0.1:" + port + "/Semi_education/speaking/speaking.html");
-  console.log(configured ? "Gemini подключён. Модель: " + model : "Для разбора Gemini добавь GEMINI_API_KEY в .env рядом с сервером.");
+  if (studentMode) console.log("Учебный режим. Проверка голоса и текста через Gemini отключена.");
+  else console.log(configured ? "Gemini подключён. Модель: " + model : "Для разбора Gemini добавь GEMINI_API_KEY в .env рядом с сервером.");
 });
 server.on("close", () => auth.close());

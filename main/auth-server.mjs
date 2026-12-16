@@ -4,6 +4,7 @@ import {dirname} from "node:path";
 import {randomBytes, scrypt, timingSafeEqual, createHash} from "node:crypto";
 import {promisify} from "node:util";
 import {createLoginCaptcha} from "./login-captcha.mjs";
+import activityKinds from "./assets/study-activity.js";
 
 const deriveKey = promisify(scrypt);
 const passwordOptions = {N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024};
@@ -28,8 +29,7 @@ function sendJson(response, status, value) {
   response.end(JSON.stringify(value));
 }
 
-async function readCredentials(request) {
-  const limit = 4096;
+async function readJson(request, limit, parseError) {
   if (Number(request.headers["content-length"]) > limit) {
     request.resume();
     throw new AuthError(413, "Форма слишком большая.");
@@ -44,9 +44,12 @@ async function readCredentials(request) {
     }
     chunks.push(chunk);
   }
-  let body;
-  try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); }
-  catch { throw new AuthError(400, "Не удалось прочитать логин и пароль."); }
+  try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+  catch { throw new AuthError(400, parseError); }
+}
+
+async function readCredentials(request) {
+  const body = await readJson(request, 4096, "Не удалось прочитать логин и пароль.");
   if (!body || typeof body !== "object" || Array.isArray(body)
       || typeof body.login !== "string" || typeof body.password !== "string") {
     throw new AuthError(400, "Укажи логин и пароль.");
@@ -79,6 +82,13 @@ function cookieValue(token, maxAge, secure) {
   return `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
 }
 
+function isActivityDay(day) {
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const timestamp = Date.parse(day + "T00:00:00Z");
+  return timestamp >= 0 && timestamp <= Date.now() + 86400000
+    && new Date(timestamp).toISOString().slice(0, 10) === day;
+}
+
 export async function createAuthHandler(databasePath) {
   await mkdir(dirname(databasePath), {recursive: true});
   const db = new DatabaseSync(databasePath);
@@ -101,6 +111,13 @@ export async function createAuthHandler(databasePath) {
       expires_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
+    CREATE TABLE IF NOT EXISTS study_activity (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      day TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      event_key TEXT NOT NULL,
+      PRIMARY KEY (user_id, day, kind, event_key)
+    ) WITHOUT ROWID;
   `);
 
   const findUser = db.prepare("SELECT * FROM users WHERE login_key = ?");
@@ -108,10 +125,17 @@ export async function createAuthHandler(databasePath) {
   const insertSession = db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)");
   const deleteSession = db.prepare("DELETE FROM sessions WHERE token_hash = ?");
   const deleteExpired = db.prepare("DELETE FROM sessions WHERE expires_at <= ?");
-  const findSession = db.prepare("SELECT users.login FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?");
+  const findSession = db.prepare("SELECT users.id, users.login FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?");
+  const activityCounts = db.prepare("SELECT day, kind, COUNT(*) AS count FROM study_activity WHERE user_id = ? GROUP BY day, kind");
+  const insertActivity = db.prepare("INSERT INTO study_activity (user_id, day, kind, event_key) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, day, kind, event_key) DO NOTHING");
   const attempts = new Map();
   const unknownSalt = randomBytes(16);
   const captcha = createLoginCaptcha();
+
+  function currentUser(request) {
+    const token = sessionToken(request);
+    return token ? findSession.get(tokenHash(token), Date.now()) : null;
+  }
 
   function limitAttempts(request) {
     const address = request.socket.remoteAddress;
@@ -155,18 +179,42 @@ export async function createAuthHandler(databasePath) {
         return true;
       }
       if (url.pathname === "/auth-api/session" && request.method === "GET") {
-        const token = sessionToken(request);
-        const user = token ? findSession.get(tokenHash(token), Date.now()) : null;
+        const user = currentUser(request);
         sendJson(response, 200, {user: user ? {login: user.login} : null});
         return true;
       }
-      if (!["/auth-api/register", "/auth-api/login", "/auth-api/logout"].includes(url.pathname)) {
+      if (url.pathname === "/auth-api/activity" && request.method === "GET") {
+        const user = currentUser(request);
+        const days = {};
+        if (user) {
+          for (const {day, kind, count} of activityCounts.all(user.id)) {
+            (days[day] ??= {})[kind] = count;
+          }
+        }
+        sendJson(response, 200, {user: user?.login ?? null, days});
+        return true;
+      }
+      if (!["/auth-api/register", "/auth-api/login", "/auth-api/logout", "/auth-api/activity"].includes(url.pathname)) {
         throw new AuthError(404, "Такого действия с аккаунтом нет.");
       }
       if (request.method !== "POST") throw new AuthError(405, "Отправь форму со страницы сайта.");
       if (request.headers.origin !== origin) throw new AuthError(403, "Открой форму через сервер сайта.");
       if (request.headers["content-type"]?.split(";")[0].trim() !== "application/json") {
         throw new AuthError(415, "Не удалось прочитать форму. Обнови страницу и попробуй ещё раз.");
+      }
+      if (url.pathname === "/auth-api/activity") {
+        const input = await readJson(request, 512, "Не удалось прочитать данные занятия.");
+        const user = currentUser(request);
+        if (!user) throw new AuthError(401, "Войди в аккаунт, чтобы сохранить занятие.");
+        if (!input || typeof input.owner !== "string" || Object.keys(input).length !== 4
+            || !isActivityDay(input.day) || !activityKinds.has(input.kind)
+            || typeof input.key !== "string" || !/^[a-f0-9]{32}$/i.test(input.key)) {
+          throw new AuthError(400, "Проверь дату, вид занятия и его идентификатор.");
+        }
+        if (input.owner !== user.login) throw new AuthError(409, "Это занятие относится к другому аккаунту.");
+        insertActivity.run(user.id, input.day, input.kind, input.key.toLowerCase());
+        sendJson(response, 200, {ok: true});
+        return true;
       }
       if (url.pathname === "/auth-api/logout") {
         request.resume();

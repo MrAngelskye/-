@@ -49,11 +49,28 @@ const listeningSpeech = (() => {
     active = null;
     clearTimeout(timer);
     if (state !== "finished") synth.cancel();
+    if (run.paused) synth.resume();
     run.onState(state, message);
   }
 
   function stop() {
     finish("stopped");
+  }
+
+  function togglePause() {
+    const run = active;
+    if (!run?.started) return;
+    if (run.paused) {
+      run.paused = false;
+      run.resumeTimer();
+      run.onState("speaking", messages.speaking);
+      synth.resume();
+    } else {
+      run.paused = true;
+      clearTimeout(timer);
+      synth.pause();
+      run.onState("paused", "Озвучка на паузе.");
+    }
   }
 
   function errorMessage(code, lang) {
@@ -98,7 +115,8 @@ const listeningSpeech = (() => {
 
       utterance.onstart = () => {
         if (!isCurrent()) return;
-        armTimeout(30000 + part.value.length * 250 / rate);
+        run.resumeTimer = () => armTimeout(30000 + part.value.length * 250 / rate);
+        if (!run.paused) run.resumeTimer();
         if (!run.started) {
           run.started = true;
           onState("speaking", messages.speaking);
@@ -123,7 +141,7 @@ const listeningSpeech = (() => {
     next();
   }
 
-  return {available, voiceFor, speak, stop};
+  return {available, voiceFor, speak, stop, togglePause};
 })();
 
 (() => {
@@ -144,7 +162,7 @@ const listeningSpeech = (() => {
   function updateVoice() {
     text.lang = language.value;
     if (!listeningSpeech.available) {
-      voiceHint.textContent = "В этом браузере нет озвучки текста. Аудиоуроки с записями доступны ниже.";
+      voiceHint.textContent = "Браузер не поддерживает озвучку. Тексты уроков и задания доступны ниже.";
       return;
     }
     const voice = listeningSpeech.voiceFor(language.value);
@@ -164,8 +182,20 @@ const listeningSpeech = (() => {
 
   start.addEventListener("click", () => {
     if (!text.value.trim()) return;
-    document.getElementById("lesson-audio").pause();
-    listeningSpeech.speak(text.value, {lang: language.value, onState: showState});
+    const value = text.value;
+    const practice = window.StackPhraseActivity?.capture();
+    let started = false;
+    listeningSpeech.speak(value, {
+      lang: language.value,
+      onState(state, message) {
+        showState(state, message);
+        if (state === "speaking") started = true;
+        if (state === "finished" && started && /\p{L}/u.test(value)) {
+          const key = value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+          window.StackPhraseActivity?.record("listening-custom", key, practice);
+        }
+      }
+    });
   });
   stop.addEventListener("click", () => listeningSpeech.stop());
 

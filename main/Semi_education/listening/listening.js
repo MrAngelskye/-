@@ -4,18 +4,17 @@
   const byId = (id) => document.getElementById(id);
   const storageKey = "stackphrase.listening.v1";
   const lessonList = byId("lesson-list");
-  const audio = byId("lesson-audio");
-  const replay = byId("replay-audio");
+  const pause = byId("lesson-pause");
   const speechStart = byId("lesson-speech-start");
   const speechStop = byId("lesson-speech-stop");
   const speech = typeof listeningSpeech === "undefined" ? null : listeningSpeech;
-  const duration = byId("audio-duration");
   const speed = byId("audio-speed");
   const audioStatus = byId("audio-status");
   const transcript = byId("lesson-transcript");
   const questions = byId("quiz-questions");
   const quiz = byId("listening-quiz");
   const status = byId("quiz-status");
+  const storageNote = byId("listening-storage-note");
   const check = byId("check-answers");
   const retry = byId("retry-quiz");
   const followUp = byId("listening-follow-up");
@@ -27,15 +26,20 @@
     partial: "аудио воспроизведено частично",
     none: "без воспроизведения"
   };
-  const progress = readProgress();
+  const pendingAttempts = [];
+  let progress = readProgress() || emptyProgress();
   const lessonButtons = new Map();
   let activeLesson;
   let questionRows = [];
   let usedTranscript = false;
   let speechSupport = "none";
 
+  function emptyProgress() {
+    return {lessonId: "", bestScores: {}, firstAttempts: {}, lastAttempts: {}};
+  }
+
   function readProgress() {
-    const saved = {lessonId: "", bestScores: {}, firstAttempts: {}, lastAttempts: {}};
+    const saved = emptyProgress();
     try {
       const stored = JSON.parse(localStorage.getItem(storageKey));
       if (typeof stored?.lessonId === "string") saved.lessonId = stored.lessonId;
@@ -52,26 +56,48 @@
         }
       }
     } catch {
+      return null;
     }
     return saved;
   }
 
-  function saveProgress(score) {
+  function recordAttempt(state, {lessonId, score, support}) {
+    const repeat = Boolean(state.firstAttempts[lessonId] || lessonId in state.bestScores);
+    const result = {score, support, repeat};
+    state.firstAttempts[lessonId] ??= result;
+    state.lastAttempts[lessonId] = result;
+    return result;
+  }
+
+  function flushProgress() {
     const saved = readProgress();
-    Object.assign(progress.bestScores, saved.bestScores);
-    Object.assign(progress.firstAttempts, saved.firstAttempts);
-    Object.assign(progress.lastAttempts, saved.lastAttempts);
-    const id = activeLesson.id;
-    progress.lessonId = id;
-    let attempt;
-    if (score !== undefined) {
-      attempt = {score, support: getSupport(), repeat: Boolean(progress.firstAttempts[id] || id in progress.bestScores)};
-      progress.firstAttempts[id] ??= attempt;
-      progress.lastAttempts[id] = attempt;
+    if (!saved) {
+      storageNote.hidden = false;
+      return;
     }
-    try { localStorage.setItem(storageKey, JSON.stringify(progress)); }
-    catch {}
-    return attempt;
+    saved.lessonId = progress.lessonId;
+    for (const entry of pendingAttempts) entry.result = recordAttempt(saved, entry);
+    progress = saved;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(saved));
+      pendingAttempts.length = 0;
+      storageNote.hidden = true;
+    } catch {
+      storageNote.hidden = false;
+    }
+  }
+
+  async function saveProgress(score) {
+    progress.lessonId = activeLesson.id;
+    let entry;
+    if (score !== undefined) {
+      entry = {lessonId: activeLesson.id, score, support: getSupport()};
+      entry.result = recordAttempt(progress, entry);
+      pendingAttempts.push(entry);
+    }
+    if (navigator.locks) await navigator.locks.request(storageKey, flushProgress).catch(flushProgress);
+    else flushProgress();
+    return entry?.result;
   }
 
   function textElement(tag, className, text) {
@@ -143,23 +169,11 @@
 
   function getSupport() {
     if (usedTranscript || transcript.open) return "transcript";
-    if (activeLesson.playback === "speech") return speechSupport;
-    let played = 0;
-    const ranges = audio.played;
-    for (let index = 0; index < ranges.length; index += 1) played += ranges.end(index) - ranges.start(index);
-    if (!played) return "none";
-    const length = audio.duration;
-    return Number.isFinite(length) && played >= length - Math.min(0.5, length * 0.05) ? "played" : "partial";
-  }
-
-  function setAudioSpeed() {
-    audio.defaultPlaybackRate = Number(speed.value);
-    audio.playbackRate = audio.defaultPlaybackRate;
+    return speechSupport;
   }
 
   function openLesson(lesson) {
     if (lesson === activeLesson) return;
-    audio.pause();
     speech?.stop();
     activeLesson = lesson;
     byId("lesson-meta").textContent = `${lesson.level} · ${lesson.type}`;
@@ -168,28 +182,17 @@
     byId("transcript-text").replaceChildren(
       ...lesson.transcript.map((paragraph) => textElement("p", "", paragraph))
     );
-    audioStatus.textContent = "";
-    duration.hidden = true;
-    const useSpeech = lesson.playback === "speech";
-    audio.hidden = useSpeech;
-    replay.hidden = useSpeech;
-    speechStart.hidden = !useSpeech;
-    speechStop.hidden = !useSpeech;
     speechStart.disabled = !speech?.available;
-    speechStop.disabled = true;
-    speed.disabled = useSpeech && !speech?.available;
-    if (useSpeech) {
-      audio.removeAttribute("src");
-      audio.load();
-      if (!speech?.available) audioStatus.textContent = "Этот браузер не поддерживает озвучку. Можно открыть расшифровку и выполнить задание по тексту.";
-    } else {
-      audio.src = `audio/${lesson.id}.wav`;
-      setAudioSpeed();
-    }
+    speed.disabled = !speech?.available;
+    speechStart.textContent = "Слушать";
+    pause.hidden = true;
+    speechStop.hidden = true;
+    audioStatus.textContent = speech?.available ? "" : "Озвучка недоступна. Открой расшифровку и выполни задание по тексту.";
     resetQuiz();
-    saveProgress();
-    updateLessonList();
-    updateAttemptHistory();
+    saveProgress().then(() => {
+      updateLessonList();
+      updateAttemptHistory();
+    });
     byId("follow-up-task").textContent = lesson.followUp.task;
     byId("follow-up-example").textContent = lesson.followUp.example;
     byId("team-introduction").hidden = lesson.id !== "first-team-call";
@@ -258,7 +261,7 @@
     return correct;
   }
 
-  quiz.addEventListener("submit", (event) => {
+  quiz.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (check.hidden) return;
     const choices = questionRows.map((row) => row.options.find(({input}) => input.checked));
@@ -273,11 +276,14 @@
     for (const [index, question] of activeLesson.questions.entries()) {
       if (markQuestion(questionRows[index], question, choices[index])) score += 1;
     }
-    const attempt = saveProgress(score);
+    const submittedRows = questionRows;
+    check.hidden = true;
+    window.StackPhraseActivity?.record("listening-quiz", activeLesson.id);
+    const attempt = await saveProgress(score);
+    if (submittedRows !== questionRows) return;
     updateLessonList();
     updateAttemptHistory();
     status.textContent = `${attempt.repeat ? "Повтор" : "Первая попытка"} ${attemptLabel(attempt)}.`;
-    check.hidden = true;
     retry.hidden = false;
     followUp.hidden = false;
     status.focus();
@@ -286,12 +292,7 @@
   quiz.addEventListener("change", () => { status.textContent = ""; });
   retry.addEventListener("click", () => {
     speech?.stop();
-    if (activeLesson.playback !== "speech") {
-      audio.load();
-      setAudioSpeed();
-    } else if (speech?.available) {
-      audioStatus.textContent = "";
-    }
+    if (speech?.available) audioStatus.textContent = "";
     resetQuiz();
     questionRows[0].options[0].input.focus();
   });
@@ -301,62 +302,38 @@
 
   speechStart.addEventListener("click", () => {
     const lesson = activeLesson;
-    if (lesson.playback !== "speech" || !speech?.available) return;
+    if (!speech?.available) return;
+    const practice = window.StackPhraseActivity?.capture();
+    let started = false;
     speech.speak(lesson.transcript.join("\n\n"), {
       lang: "en-US",
       rate: Number(speed.value),
       onState(state, message) {
         if (activeLesson !== lesson) return;
-        const busy = state === "loading" || state === "speaking";
-        speechStart.disabled = busy;
-        speechStop.disabled = !busy;
+        const busy = state === "loading" || state === "speaking" || state === "paused";
+        speechStart.textContent = "С начала";
+        speechStart.disabled = state === "loading";
+        speechStop.hidden = !busy;
+        pause.hidden = !busy || state === "loading";
+        pause.textContent = state === "paused" ? "Продолжить" : "Пауза";
         speed.disabled = busy;
-        if (state === "speaking" && speechSupport === "none") speechSupport = "partial";
-        if (state === "finished") speechSupport = "played";
+        if (state === "speaking") {
+          started = true;
+          if (speechSupport === "none") speechSupport = "partial";
+        }
+        if (state === "finished" && started) {
+          speechSupport = "played";
+          window.StackPhraseActivity?.record("listening-audio", lesson.id, practice);
+        }
         audioStatus.textContent = message || "";
       }
     });
   });
   speechStop.addEventListener("click", () => speech?.stop());
-  audio.addEventListener("play", () => {
-    if (!audio.paused) speech?.stop();
-  });
-  audio.addEventListener("loadedmetadata", () => {
-    if (activeLesson.playback === "speech" || !Number.isFinite(audio.duration)) return;
-    const seconds = Math.floor(audio.duration);
-    duration.dateTime = `PT${seconds}S`;
-    duration.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    duration.hidden = false;
-  });
-  audio.addEventListener("playing", () => {
-    if (activeLesson.playback !== "speech") audioStatus.textContent = "";
-  });
-  audio.addEventListener("error", () => {
-    if (activeLesson.playback === "speech") return;
-    audioStatus.textContent = "Запись не загрузилась. Нажми «С начала», чтобы попробовать ещё раз.";
-  });
-  speed.addEventListener("change", () => {
-    if (activeLesson.playback !== "speech") setAudioSpeed();
-  });
-  audio.addEventListener("ratechange", () => {
-    if (activeLesson.playback === "speech") return;
-    const current = [...speed.options].find((option) => Number(option.value) === audio.playbackRate);
-    if (current) speed.value = current.value;
-  });
-  replay.addEventListener("click", async () => {
-    const source = audio.src;
-    audioStatus.textContent = "";
-    if (audio.error) audio.load();
-    audio.currentTime = 0;
-    try { await audio.play(); }
-    catch (error) {
-      if (audio.src === source && error.name !== "AbortError") {
-        audioStatus.textContent = "Не удалось включить запись. Попробуй ещё раз.";
-      }
-    }
-  });
+  pause.addEventListener("click", () => speech?.togglePause());
+
   window.addEventListener("pagehide", () => {
-    audio.pause();
+    if (pendingAttempts.length) flushProgress();
     speech?.stop();
   });
 

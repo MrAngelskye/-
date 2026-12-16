@@ -1,5 +1,5 @@
 import {randomBytes, randomInt} from "node:crypto";
-import {readFile} from "node:fs/promises";
+import {digitAudio} from "./digit-audio.mjs";
 import {crc32, deflateSync} from "node:zlib";
 
 const ttlSeconds = 300;
@@ -78,31 +78,6 @@ function renderImage(answer) {
     pngChunk("IDAT", deflateSync(pixels)), pngChunk("IEND", Buffer.alloc(0))]);
 }
 
-let clips;
-
-async function renderAudio(answer) {
-  clips ??= Promise.all(strokes.map((_, i) => readFile(new URL(`./auth-audio/${i}.wav`, import.meta.url))))
-    .catch(error => { clips = null; throw error; });
-  const sounds = await clips;
-  const pieces = [];
-  for (const digit of answer) {
-    if (pieces.length) pieces.push(Buffer.alloc(2 * randomInt(2800, 4400)));
-    const source = sounds[Number(digit)].subarray(44);
-    const ratio = randomInt(94, 107) / 100;
-    const gain = randomInt(88, 101) / 100;
-    const part = Buffer.alloc(2 * Math.floor(source.length / (2 * ratio)));
-    for (let i = 0; i < part.length / 2; i++) {
-      part.writeInt16LE(Math.round(source.readInt16LE(2 * Math.floor(i * ratio)) * gain), 2 * i);
-    }
-    pieces.push(part);
-  }
-  const data = Buffer.concat(pieces);
-  const header = Buffer.from(sounds[0].subarray(0, 44));
-  header.writeUInt32LE(36 + data.length, 4);
-  header.writeUInt32LE(data.length, 40);
-  return Buffer.concat([header, data]);
-}
-
 export function createLoginCaptcha() {
   const challenges = new Map();
   const issued = new Map();
@@ -140,7 +115,7 @@ export function createLoginCaptcha() {
     const entry = lookup(request, id);
     if (!entry) return null;
     if (!audio) return entry.image;
-    entry.audio ??= renderAudio(entry.answer).catch(error => { delete entry.audio; throw error; });
+    entry.audio ??= digitAudio(entry.answer);
     return entry.audio;
   }
 

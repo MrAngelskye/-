@@ -24,14 +24,6 @@
   backdrop-filter: blur(10px);
 }
 
-.back-image {
-background-image: url(back-image/pexels-codioful-7135010.jpg);
-background-repeat: no-repeat;
-background-position: center center;
-background-attachment: fixed;
-background-size: cover;
-}
-
 .center-text {
   text-align: center;
 }

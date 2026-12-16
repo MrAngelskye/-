@@ -24,6 +24,7 @@
   const history = byId("reading-history");
   const nextPractice = byId("reading-next");
   const nextPracticeLink = byId("reading-next-link");
+  const allLessons = [...readingLessons, ...campusLessons];
 
   const progress = readProgress();
   let lesson;
@@ -46,7 +47,7 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
       progress.lastLesson = saved?.lastLesson ?? null;
-      for (const item of readingLessons) {
+      for (const item of allLessons) {
         const entry = saved?.lessons?.[item.id];
         if (!entry) continue;
         const answers = item.questions.map((question, index) => {
@@ -124,14 +125,21 @@
 
   function renderCatalog() {
     lessonList.replaceChildren();
-    const recent = readingLessons.find(item => item.id === progress.lastLesson);
+    const campus = location.hash === "#campus";
+    const currentList = campus ? campusLessons : readingLessons;
+    byId("catalog-title").textContent = campus ? "Английский для IT" : "Тексты для чтения";
+    for (const link of catalog.querySelectorAll(".catalog-filter a")) {
+      if (link.hash === (campus ? "#campus" : "#catalog")) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+    const recent = allLessons.find(item => item.id === progress.lastLesson);
     resumeLink.hidden = !recent;
     if (recent) {
       resumeLink.href = "#" + recent.id;
       resumeLink.textContent = progress.lessons[recent.id]?.checked ? "Вернуться к тексту" : "Продолжить чтение";
     }
 
-    readingLessons.forEach((item) => {
+    currentList.forEach((item) => {
       const entry = progress.lessons[item.id];
       const link = element("a", undefined, "lesson-link");
       link.href = "#" + item.id;
@@ -172,6 +180,8 @@
 
   function showTranslatedText(request, translation) {
     noteText.textContent = translation;
+    const key = cleanText(request.text).normalize("NFKC").toLowerCase();
+    window.StackPhraseActivity?.record("reading-lookup", key, request.practice);
     if (translation.length > maxEntryLength) {
       noteText.textContent += " Для сохранения выдели более короткий отрывок.";
       return;
@@ -193,8 +203,9 @@
     return cleanText(text.slice(start, start + limit));
   }
 
-  async function showTranslation(request) {
+  async function showTranslation(request, confirmed = false) {
     closeWordNote();
+    request.practice = window.StackPhraseActivity?.capture();
     activeTranslation = request;
     request.word?.setAttribute("aria-expanded", "true");
     const {text, paragraph, word} = request;
@@ -208,14 +219,22 @@
       noteText.textContent = "Выдели отрывок до " + maxEntryLength + " символов.";
       return;
     }
-    const key = word ? text.toLowerCase() : text;
-    const known = (word && Object.hasOwn(lesson.words, key) ? lesson.words[key] : null)
+    const key = text.toLowerCase();
+    const known = (Object.hasOwn(lesson.words, key) ? lesson.words[key] : null)
+      || englishTranslation.lookup(text, "en")
       || translationCache.get(key);
     if (known) {
       showTranslatedText(request, known);
       return;
     }
 
+    if (!confirmed && !byId("online-reading").checked) {
+      noteText.textContent = "В словаре пока нет перевода. MyMemory получит выделенный текст и может его сохранить.";
+      retryTranslation.textContent = "Перевести в MyMemory";
+      retryTranslation.hidden = false;
+      return;
+    }
+    retryTranslation.textContent = "Повторить перевод";
     const controller = new AbortController();
     translationController = controller;
     noteText.textContent = "Перевожу…";
@@ -241,6 +260,7 @@
     const previous = word.closest("p").querySelector('.word-trigger[tabindex="0"]');
     if (previous) previous.tabIndex = -1;
     word.tabIndex = 0;
+    word.focus({preventScroll: true});
     if (activeTranslation?.word === word) {
       closeWordNote();
       return;
@@ -267,7 +287,7 @@
         lastParagraph = paragraph;
       }
     }
-    const text = parts.join(" ");
+    const text = parts.join("\n");
     if (!/[a-z]/i.test(text)) return null;
     const focus = selection.focusNode;
     const focusElement = focus?.nodeType === Node.ELEMENT_NODE ? focus : focus?.parentElement;
@@ -379,7 +399,7 @@
 
   function showView(focus = false) {
     const [lessonId, paragraphId] = location.hash.slice(1).split("/");
-    const selected = readingLessons.find(item => item.id === lessonId);
+    const selected = allLessons.find(item => item.id === lessonId);
     lesson = selected;
     catalog.hidden = Boolean(lesson);
     lessonPanel.hidden = !lesson;
@@ -390,6 +410,8 @@
       if (focus) byId("catalog-title").focus();
       return;
     }
+    byId("catalog-back").href = campusLessons.includes(lesson) ? "#campus" : "#catalog";
+    byId("campus-back").hidden = !campusLessons.includes(lesson);
     attempt = progress.lessons[lesson.id] ??= {
       answers: lesson.questions.map(() => null),
       checked: false,
@@ -411,18 +433,25 @@
   });
   passage.addEventListener("pointerdown", event => {
     if (!event.isPrimary || event.button !== 0 || !event.target.closest(".passage-paragraph")) return;
-    selectionPointer = event.pointerId;
+    releaseSelectionPointer();
+    const word = event.target.closest(".word-trigger");
+    selectionPointer = {id: event.pointerId, word, tabIndex: word?.tabIndex};
+    word?.removeAttribute("tabindex");
     clearTimeout(selectionTimer);
   });
-  function finishSelection(event) {
-    if (event.pointerId !== selectionPointer) return;
+  function releaseSelectionPointer() {
+    if (selectionPointer?.word) selectionPointer.word.tabIndex = selectionPointer.tabIndex;
     selectionPointer = null;
+  }
+  function finishSelection(event) {
+    if (event.pointerId !== selectionPointer?.id) return;
+    releaseSelectionPointer();
     queueSelectionTranslation();
   }
   document.addEventListener("pointerup", finishSelection);
   document.addEventListener("pointercancel", finishSelection);
   document.addEventListener("selectionchange", queueSelectionTranslation);
-  window.addEventListener("blur", () => { selectionPointer = null; });
+  window.addEventListener("blur", releaseSelectionPointer);
   passage.addEventListener("keydown", event => {
     const word = event.target.closest(".word-trigger");
     if (!word || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -443,7 +472,11 @@
   });
   byId("close-word-note").addEventListener("click", dismissWordNote);
   byId("go-to-reading-quiz").addEventListener("click", () => byId("quiz-title").focus());
-  retryTranslation.addEventListener("click", () => showTranslation({...activeTranslation}));
+  byId("finish-reading").addEventListener("click", () => {
+    window.StackPhraseActivity?.record("reading-passage", lesson.id);
+    byId("quiz-title").focus();
+  });
+  retryTranslation.addEventListener("click", () => showTranslation({...activeTranslation}, true));
   form.addEventListener("change", event => {
     const input = event.target;
     if (!input.matches('input[type="radio"]') || attempt.checked) return;
@@ -464,6 +497,7 @@
     if (attempt.lastScore === null) attempt.firstScore = score;
     attempt.lastScore = score;
     attempt.checked = true;
+    window.StackPhraseActivity?.record("reading-quiz", lesson.id);
     saveProgress({finished: true});
     renderQuiz();
     retryButton.focus();

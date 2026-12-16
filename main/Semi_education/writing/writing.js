@@ -88,6 +88,19 @@
     return (text.match(/[\p{L}\p{N}]+(?:[’'–-][\p{L}\p{N}]+)*/gu) ?? []).length;
   }
 
+  const recordedDrafts = new Set();
+
+  function recordWritingPractice(taskId, text, context = window.StackPhraseActivity?.capture()) {
+    if (!context) return;
+    const stamp = [context.generation, context.day, taskId].join("/");
+    if (recordedDrafts.has(stamp)) return;
+    const words = text.toLowerCase().match(/\b[a-z]+(?:[’'-][a-z]+)*\b/g) ?? [];
+    if (words.length >= 8 && new Set(words).size >= 3) {
+      recordedDrafts.add(stamp);
+      window.StackPhraseActivity?.record("writing-practice", taskId, context);
+    }
+  }
+
   function updateEditor() {
     if (!task) return;
     const count = wordCount(editor.value);
@@ -238,6 +251,7 @@
     if (!available || pending || !editor.value.trim()) return;
     const submittedText = editor.value;
     const taskId = task.id;
+    const practice = window.StackPhraseActivity?.capture();
     const token = {controller: new AbortController(), timedOut: false};
     pending = token;
     status.textContent = "Проверяю текст…";
@@ -263,6 +277,7 @@
       draft.result = {...result, submittedText};
       draft.sampleUnlocked = true;
       saveDraft({result: draft.result, sampleUnlocked: true});
+      recordWritingPractice(taskId, submittedText, practice);
       checkedDraft.open = false;
       renderSelfCheck();
       renderResult();
@@ -283,7 +298,7 @@
 
   async function connect() {
     if (!/^https?:$/.test(location.protocol)) {
-      byId("writing-connection").textContent = "Для разбора запусти Start-Speaking.cmd. Задания и черновики доступны и без подключения.";
+      byId("writing-connection").textContent = "Сверь черновик с пунктами задания. Текст остаётся в этом браузере.";
       return;
     }
     retryConnection.disabled = true;
@@ -291,6 +306,14 @@
       const response = await fetch("/speaking-api/status", {cache: "no-store", signal: AbortSignal.timeout(8000)});
       const value = await response.json();
       available = response.ok && value.configured === true;
+      check.closest(".writing-actions").hidden = !available;
+      document.querySelector(".privacy-note").hidden = !available;
+      if (value.studentMode !== false) {
+        retryConnection.hidden = true;
+        byId("writing-connection").textContent = "Текст остаётся в браузере. Когда закончишь, нажми «Сверить черновик».";
+        updateEditor();
+        return;
+      }
       byId("writing-connection").textContent = available ? "" : "Проверка пока не подключена. Можно написать текст и пройти самопроверку.";
     } catch {
       byId("writing-connection").textContent = "Проверка недоступна по этому адресу. Открой страницу через Start-Speaking.cmd или выполни самопроверку по пунктам задания.";
@@ -323,6 +346,7 @@
     if (draft.result) renderReviewedVersion(draft.result);
     renderSelfCheck();
     saveDraft({text: draft.text, selfChecked: false});
+    recordWritingPractice(task.id, draft.text);
   });
   byId("writing-goals").addEventListener("change", event => {
     const input = event.target;
@@ -338,6 +362,7 @@
     draft.selfChecked = true;
     draft.sampleUnlocked = true;
     saveDraft({selfChecked: true, sampleUnlocked: true});
+    recordWritingPractice(task.id, editor.value);
     renderSelfCheck();
   });
   check.addEventListener("click", reviewText);

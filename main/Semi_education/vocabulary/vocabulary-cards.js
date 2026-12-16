@@ -1,10 +1,7 @@
 "use strict";
 
-function createVocabularyCards({getWords, removeWord, restoreWord, focusEditor}) {
+function createVocabularyCards({getWords, removeWord, restoreWord, recordWordActivity}) {
   const byId = id => document.getElementById(id);
-  const dictionaryTab = byId("dictionary-tab");
-  const cardsTab = byId("cards-tab");
-  const dictionaryPanel = byId("dictionary-panel");
   const cardsPanel = byId("cards-panel");
   const card = byId("review-card");
   const stage = byId("card-stage");
@@ -201,17 +198,9 @@ function createVocabularyCards({getWords, removeWord, restoreWord, focusEditor})
     if (message) status.textContent = message;
   }
 
-  function selectTab(showCards, focusTab = false) {
+  function pause() {
     finishExit();
     cancelDrag();
-    dictionaryPanel.hidden = showCards;
-    cardsPanel.hidden = !showCards;
-    if (showCards) refresh();
-    dictionaryTab.setAttribute("aria-selected", String(!showCards));
-    cardsTab.setAttribute("aria-selected", String(showCards));
-    dictionaryTab.tabIndex = showCards ? -1 : 0;
-    cardsTab.tabIndex = showCards ? 0 : -1;
-    if (focusTab) (showCards ? cardsTab : dictionaryTab).focus();
   }
 
   function updateButtons() {
@@ -337,6 +326,7 @@ function createVocabularyCards({getWords, removeWord, restoreWord, focusEditor})
       const recalled = action === "correct";
       const dueAt = rememberAnswer(word, recalled);
       (recalled ? correct : wrong).add(word.id);
+      recordWordActivity("card-reviewed", word);
       status.textContent = dueAt === null ? "Ответ отмечен в этой подборке. Записать дату повторения не удалось."
         : (recalled ? "Следующее повторение " + dateFormat.format(dueAt) + "."
           : "Это слово можно повторить сегодня.");
@@ -491,22 +481,15 @@ function createVocabularyCards({getWords, removeWord, restoreWord, focusEditor})
     releaseDrag();
     if (!moved) {
       returnToStack();
+      if (event.pointerType === "touch" || event.pointerType === "pen") {
+        suppressClick = true;
+        flipCard();
+      }
       return;
     }
 
     suppressClick = true;
     if (!intent || !answer(intent)) returnToStack();
-  }
-
-  dictionaryTab.addEventListener("click", () => selectTab(false));
-  cardsTab.addEventListener("click", () => selectTab(true));
-  for (const tab of [dictionaryTab, cardsTab]) {
-    tab.addEventListener("keydown", event => {
-      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-      event.preventDefault();
-      const showCards = event.key === "End" || (event.key !== "Home" && tab === dictionaryTab);
-      selectTab(showCards, true);
-    });
   }
 
   card.addEventListener("click", event => {
@@ -534,9 +517,9 @@ function createVocabularyCards({getWords, removeWord, restoreWord, focusEditor})
   correctButton.addEventListener("click", () => answer("correct"));
   deleteButton.addEventListener("click", () => answer("delete"));
   undoButton.addEventListener("click", undoDelete);
-  byId("cards-add-word").addEventListener("click", () => {
-    selectTab(false);
-    focusEditor();
+  undoButton.addEventListener("pointerup", event => {
+    if (event.pointerType !== "touch" || !event.isPrimary || event.button !== 0) return;
+    if (document.elementFromPoint(event.clientX, event.clientY) === undoButton) undoDelete();
   });
   byId("review-restart").addEventListener("click", () => {
     if (pending) return;
@@ -561,5 +544,5 @@ function createVocabularyCards({getWords, removeWord, restoreWord, focusEditor})
     if (event.key?.startsWith(reviewKeyPrefix)) refresh();
   });
 
-  return {refresh};
+  return {refresh, pause};
 }

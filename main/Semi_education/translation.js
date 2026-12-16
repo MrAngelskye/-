@@ -4,6 +4,22 @@ const englishTranslation = (() => {
   const maxEntryLength = 4000;
   const maxRequestBytes = 500;
   const encoder = new TextEncoder();
+  const localEntries = {en: new Map(), ru: new Map()};
+
+  if (typeof vocabularyTopics !== "undefined") {
+    for (const topic of Object.values(vocabularyTopics)) {
+      for (const level of ["A1", "A2", "B1", "B2"]) {
+        for (const [english, russian] of topic[level]) {
+          localEntries.en.set(english.toLowerCase(), russian);
+          localEntries.ru.set(russian.toLowerCase(), english);
+        }
+      }
+    }
+  }
+
+  function lookup(text, language) {
+    return localEntries[language].get(cleanText(text).toLowerCase());
+  }
 
   function cleanText(text) {
     return text.replace(/\s+/g, " ").trim();
@@ -65,7 +81,9 @@ const englishTranslation = (() => {
 
   async function translate(text, source, target, signal) {
     const translated = [];
-    for (const chunk of splitText(cleanText(text))) {
+    const paragraphs = text.split(/[\r\n\u2028\u2029]+/u).map(cleanText).filter(Boolean);
+    for (const chunk of paragraphs.flatMap(splitText)) {
+      signal?.throwIfAborted();
       const url = new URL("https://api.mymemory.translated.net/get");
       url.searchParams.set("q", chunk);
       url.searchParams.set("langpair", source + "|" + target);
@@ -83,5 +101,5 @@ const englishTranslation = (() => {
     return translated.join(" ");
   }
 
-  return {cleanText, maxEntryLength, translate};
+  return {cleanText, maxEntryLength, translate, lookup};
 })();

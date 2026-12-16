@@ -157,7 +157,7 @@ h1 span {
   font-size: 0.875rem;
 }
 
-.page-quote a {
+.translation-notice a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -180,6 +180,41 @@ h1 span {
 .reading-quiz h2 {
   margin: 0;
   font: normal clamp(26px, 4vw, 38px)/1.15 var(--serif);
+}
+
+.catalog-filter {
+  display: flex;
+  gap: 6px 24px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.catalog-filter a {
+  color: var(--sage);
+  padding: 12px 0;
+  border-bottom: 2px solid transparent;
+}
+
+.catalog-filter a[aria-current] {
+  color: var(--paper);
+  border-color: var(--accent);
+}
+
+#campus-back { margin-left: 20px; }
+
+.online-translation {
+  display: block;
+  color: var(--sage);
+  font: 0.9rem/1.5 var(--sans);
+  margin: 0 0 24px;
+  cursor: pointer;
+}
+
+.online-translation input { accent-color: var(--accent); }
+.passage .translation-notice {
+  margin: 0 0 16px;
+  color: var(--sage);
+  font: .9rem/1.45 var(--sans);
 }
 
 .lesson-list {

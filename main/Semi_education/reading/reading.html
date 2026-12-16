@@ -8,8 +8,13 @@
   <link rel="icon" type="image/svg+xml" href="../../assets/stackphrase.svg">
   <link rel="stylesheet" href="reading.css">
   <link rel="stylesheet" href="../../assets/practice-navigation.css">
+  <link rel="stylesheet" href="../../assets/study-calendar.css">
+  <script src="../../assets/study-activity.js" defer></script>
+  <script src="../../assets/study-calendar.js" defer></script>
+  <script src="../vocabulary/vocabulary-catalog.js" defer></script>
   <script src="../translation.js" defer></script>
   <script src="reading-lessons.js" defer></script>
+  <script src="campus-lessons.js" defer></script>
   <script src="reading.js" defer></script>
 </head>
 <body>
@@ -27,6 +32,7 @@
         <a href="../reading/reading.html" aria-current="page" lang="en">Reading</a>
       </nav>
       <a class="back-link" href="../../home.html">← На главную</a>
+      <span data-study-streak></span>
     </header>
     <main class="content">
       <section class="reading-heading" aria-labelledby="reading-title">
@@ -35,10 +41,10 @@
           <p class="description">Истории и рабочие сообщения на английском. Находи детали, объясняй причины и сохраняй полезные слова.</p>
         </div>
         <figure class="page-quote">
-          <blockquote lang="en" cite="https://www.gutenberg.org/cache/epub/575/pg575-images.html">
-            <p><span class="quote-mark">“</span>Some books are to be tasted, others to be swallowed, and some few to be chewed and digested.<span class="quote-mark">”</span></p>
+          <blockquote lang="en">
+            <p><span class="quote-mark">“</span>Read the last line again. What changed since the first one?<span class="quote-mark">”</span></p>
           </blockquote>
-          <figcaption>Фрэнсис Бэкон · <cite lang="en"><a href="https://www.gutenberg.org/cache/epub/575/pg575-images.html">Of Studies</a></cite></figcaption>
+          <figcaption>StackPhrase · Задание на сегодня</figcaption>
         </figure>
       </section>
 
@@ -47,18 +53,29 @@
           <h2 id="catalog-title" tabindex="-1">Тексты для чтения</h2>
           <a id="resume-reading" class="outline-link" hidden>Продолжить чтение</a>
         </div>
+        <nav class="catalog-filter" aria-label="Подборки текстов">
+          <a href="#catalog">Основные тексты</a>
+          <a href="#campus">Английский для IT</a>
+          <a href="../../campus.html">Практикум по словам ↗</a>
+        </nav>
         <ul id="lesson-list" class="lesson-list"></ul>
       </section>
 
       <section id="reading-lesson" aria-labelledby="passage-title" hidden>
-        <a class="back-link" href="#catalog">← К списку текстов</a>
+        <a id="catalog-back" class="back-link" href="#catalog">← К списку текстов</a>
+        <a id="campus-back" class="back-link" href="../../campus.html" hidden>К упражнениям →</a>
         <div class="lesson-layout">
           <article class="passage" lang="en" aria-labelledby="passage-title">
             <p id="passage-meta" class="passage-meta" lang="ru"></p>
             <h2 id="passage-title" tabindex="-1"></h2>
-            <p class="word-instruction" lang="ru">Нажми на слово или выдели отрывок, чтобы увидеть перевод. Для автоперевода выбранный текст отправляется в MyMemory.</p>
+            <p class="word-instruction" lang="ru">Нажми на слово или выдели отрывок. Подсказки из словаря доступны сразу.</p>
+            <label class="online-translation" lang="ru"><input type="checkbox" id="online-reading" autocomplete="off"> Автоматически отправлять незнакомые фрагменты в MyMemory до закрытия страницы</label>
+            <p class="translation-notice" lang="ru">Сервис может хранить текст. <a href="../../terms.html#services" target="_blank" rel="noopener">Как работает перевод</a></p>
             <button id="go-to-reading-quiz" class="outline-link go-to-reading-quiz" type="button" lang="ru">К вопросам ↓</button>
             <div id="passage-text"></div>
+            <p class="reading-next" lang="ru">
+              <button id="finish-reading" class="outline-link" type="button">Текст прочитан, к вопросам ↓</button>
+            </p>
             <aside id="word-note" class="word-note" lang="ru" aria-label="Подсказка к слову" hidden>
               <div class="word-note-heading">
                 <strong id="note-word" lang="en"></strong>

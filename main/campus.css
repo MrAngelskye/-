@@ -1,0 +1,16 @@
+@import url("./units/exercises_style.css");
+
+body { font-family: var(--sans); font-weight: 400; font-size: 1.05rem; }
+.brand { margin-right: auto; }
+h1 { margin: 0; font: 450 clamp(2rem, 6vw, 4rem)/1.08 var(--serif); letter-spacing: -0.035em; }
+.instruction { margin: 20px 0; max-width: 66ch; }
+.exercise-row a, footer a { color: #e8a18a; text-decoration: underline; text-underline-offset: 4px; }
+.exercise-row a:hover, footer a:hover { color: #daf1de; }
+.exercise-row label { display: block; margin-top: 7px; font-weight: 400; }
+.exercise-row input { font: inherit; }
+footer { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 24px; }
+@media (max-width: 560px) {
+  .section-heading { flex-wrap: wrap; }
+  .masthead { gap: 12px; }
+  .masthead .home-link { display: none; }
+}

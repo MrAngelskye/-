@@ -28,6 +28,7 @@ document.getElementById("poster-title").innerHTML = registration
   ? 'Hello, <em>team.</em>' : 'Hello, <em>again.</em>';
 document.getElementById("login-hint").hidden = !registration;
 document.getElementById("password-hint").hidden = !registration;
+document.getElementById("registration-note").hidden = !registration;
 passwordInput.autocomplete = registration ? "new-password" : "current-password";
 submitLabel.textContent = submitText;
 form.action = "/auth-api/" + mode;
@@ -207,6 +208,7 @@ form.addEventListener("submit", async event => {
       return;
     }
     needsChallenge = false;
+    window.StackPhraseActivity?.sessionChanged();
     window.location.assign("home.html");
   } catch (error) {
     if (activeRequest !== controller) return;

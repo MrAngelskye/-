@@ -41,6 +41,7 @@
       if (version !== sessionVersion) return;
       if (!response.ok) throw new Error();
       showUser(null);
+      window.StackPhraseActivity?.sessionChanged();
       loginLink.focus();
     } catch {
       if (version !== sessionVersion) return;

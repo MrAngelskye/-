@@ -14,6 +14,7 @@ const speakingFeedback = (() => {
   const log = element("speaking-chat");
   const listen = element("listen-phrase");
   const drafts = new Map();
+  const pendingDecodes = new WeakMap();
   let scenario;
   let recording;
   let previousRecording;
@@ -197,6 +198,7 @@ const speakingFeedback = (() => {
     draft.retry = null;
     render();
     updateButtons();
+    if (current) recordLocalPractice(current, scenario.id);
   }
 
   function removeRecording() {
@@ -213,20 +215,48 @@ const speakingFeedback = (() => {
     });
   }
 
+  function decodeRecording(blob) {
+    let pending = pendingDecodes.get(blob);
+    if (!pending) {
+      const decoder = new OfflineAudioContext(1, 1, 16000);
+      pending = blob.arrayBuffer().then(data => decoder.decodeAudioData(data))
+        .finally(() => pendingDecodes.delete(blob));
+      pendingDecodes.set(blob, pending);
+    }
+    return pending;
+  }
+
+  async function recordLocalPractice({blob, practice}, scenarioId) {
+    if (!window.StackPhraseActivity || !window.OfflineAudioContext) return;
+    let sound;
+    try { sound = await decodeRecording(blob); }
+    catch { return; }
+    if (sound.duration < 2) return;
+    const minimumAudibleSamples = sound.sampleRate / 4;
+    for (let channel = 0; channel < sound.numberOfChannels; channel++) {
+      let audibleSamples = 0;
+      for (const sample of sound.getChannelData(channel)) {
+        if (Math.abs(sample) >= 0.01) audibleSamples++;
+        if (audibleSamples >= minimumAudibleSamples) {
+          window.StackPhraseActivity?.record("speaking-practice", scenarioId, practice);
+          return;
+        }
+      }
+    }
+  }
+
   async function makeWave(blob, signal) {
     if (!window.OfflineAudioContext) throw new Error("Браузер не умеет подготовить запись. Попробуй другой браузер.");
     const preparation = AbortSignal.any([signal, AbortSignal.timeout(15000)]);
-    const sampleRate = 16000;
-    const decoder = new OfflineAudioContext(1, 1, sampleRate);
     let sound;
     try {
-      const data = await cancellable(blob.arrayBuffer(), preparation);
-      sound = await cancellable(decoder.decodeAudioData(data), preparation);
+      sound = await cancellable(decodeRecording(blob), preparation);
     } catch (error) {
       if (signal.aborted) throw error;
       throw new Error("Не удалось подготовить звук. Запиши короткую фразу ещё раз или отправь её текстом.");
     }
     if (sound.duration > 60) throw new Error("Для разбора нужна запись длиной до 60 секунд.");
+    const sampleRate = sound.sampleRate;
     const wave = new DataView(new ArrayBuffer(44 + sound.length * 2));
     for (const [offset, label] of [[0, "RIFF"], [8, "WAVE"], [12, "fmt "], [36, "data"]]) {
       for (let index = 0; index < label.length; index += 1) wave.setUint8(offset + index, label.charCodeAt(index));
@@ -320,6 +350,7 @@ const speakingFeedback = (() => {
     if (!available || request || captureBusy) return;
     const text = composer.value.trim();
     if (source === "audio" ? !recording : !text) return;
+    const practice = source === "audio" ? recording.practice : window.StackPhraseActivity?.capture();
     const token = {controller: new AbortController(), started: Date.now(), timedOut: false};
     if (source === "audio") token.recording = recording;
     request = token;
@@ -370,6 +401,11 @@ const speakingFeedback = (() => {
       } else {
         if (typeof result.reply !== "string" || !result.reply.trim()) throw new Error("Пришёл пустой ответ. Попробуй ещё раз.");
         draft.messages.push({role: "assistant", text: result.reply});
+      }
+      const answer = source === "audio" ? result.transcript : text;
+      const words = answer.toLowerCase().match(/\b[a-z]+(?:[’'-][a-z]+)*\b/g) ?? [];
+      if (words.length >= 3 && new Set(words).size >= 2) {
+        window.StackPhraseActivity?.record("speaking-practice", scenario.id, practice);
       }
       draft.retry = null;
       render(true);
@@ -481,6 +517,7 @@ const speakingFeedback = (() => {
       const response = await fetch("/speaking-api/status", {cache: "no-store", signal: AbortSignal.timeout(8000)});
       const result = await response.json();
       available = response.ok && result.configured === true;
+      element("analysis-panel").hidden = result.studentMode !== false;
       connection.textContent = available ? "" : "Диалог пока недоступен. Проверь ключ в настройках сервера.";
     } catch {
       connection.textContent = "Диалог недоступен по этому адресу. Запусти Start-Speaking.cmd и открой адрес из окна запуска.";

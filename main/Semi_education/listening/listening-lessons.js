@@ -41,7 +41,6 @@ const listeningLessons = [
   },
   {
     id: "demo-room",
-    playback: "speech",
     level: "A1",
     title: "Where is the demo?",
     type: "Озвучка браузера",

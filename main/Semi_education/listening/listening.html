@@ -8,6 +8,9 @@
   <link rel="icon" type="image/svg+xml" href="../../assets/stackphrase.svg">
   <link rel="stylesheet" href="listening.css">
   <link rel="stylesheet" href="../../assets/practice-navigation.css">
+  <link rel="stylesheet" href="../../assets/study-calendar.css">
+  <script src="../../assets/study-activity.js" defer></script>
+  <script src="../../assets/study-calendar.js" defer></script>
   <script src="listening-lessons.js" defer></script>
   <script src="read-aloud.js" defer></script>
   <script src="listening.js" defer></script>
@@ -28,6 +31,7 @@
         <a href="../reading/reading.html" lang="en">Reading</a>
       </nav>
       <a class="back-link" href="../../home.html">← На главную</a>
+      <span data-study-streak></span>
     </header>
 
     <main>
@@ -40,7 +44,8 @@
         <summary>Озвучить свой текст</summary>
         <div class="read-aloud-editor">
           <label for="read-aloud-text">Текст для озвучки</label>
-          <textarea id="read-aloud-text" rows="4" dir="auto" placeholder="Напиши или вставь текст"></textarea>
+          <textarea id="read-aloud-text" rows="4" dir="auto" placeholder="Напиши или вставь текст" aria-describedby="text-rights read-aloud-voice"></textarea>
+          <p class="read-aloud-status" id="text-rights">Используй свой текст или фрагмент, который можно озвучивать. Сетевой голос передаст его <a href="../../terms.html#services" target="_blank" rel="noopener">поставщику озвучки</a>.</p>
           <div class="read-aloud-tools">
             <div class="read-aloud-language">
               <label for="read-aloud-language">Язык текста</label>
@@ -70,17 +75,16 @@
           <section class="lesson-sheet" aria-labelledby="lesson-title">
             <div class="lesson-meta">
               <span id="lesson-meta"></span>
-              <time id="audio-duration" hidden></time>
             </div>
             <h2 id="lesson-title" lang="en"></h2>
             <p id="lesson-context" class="lesson-context"></p>
 
             <p class="listening-strategy">Сначала улови общий смысл. При повторном прослушивании проверь детали из вопросов. После ответа сверься с расшифровкой.</p>
-            <audio id="lesson-audio" controls preload="metadata" aria-label="Аудиозапись задания"></audio>
+            <p class="voice-source" id="voice-source">Синтез речи в браузере. Если на устройстве нет английского голоса, браузер может использовать сетевой голос.</p>
             <div class="audio-tools">
-              <button id="lesson-speech-start" class="replay-button" type="button" hidden>Озвучить текст задания</button>
-              <button id="lesson-speech-stop" class="replay-button" type="button" hidden>Остановить озвучку</button>
-              <button id="replay-audio" class="replay-button" type="button">С начала</button>
+              <button id="lesson-speech-start" class="replay-button" type="button" aria-describedby="voice-source">Слушать</button>
+              <button id="lesson-pause" class="replay-button" type="button" hidden>Пауза</button>
+              <button id="lesson-speech-stop" class="replay-button" type="button" hidden>Остановить</button>
               <label class="speed-control" for="audio-speed">
                 Скорость
                 <select id="audio-speed">
@@ -102,6 +106,7 @@
             <h2 id="quiz-title">Проверь себя</h2>
             <p class="quiz-instruction">Выбери по одному ответу на каждый вопрос.</p>
             <p id="lesson-attempts" class="lesson-attempts"></p>
+            <p id="listening-storage-note" class="quiz-status" role="status" hidden>Браузеру пока не удалось сохранить прогресс. Результаты доступны в этой вкладке.</p>
             <form id="listening-quiz">
               <div id="quiz-questions"></div>
               <p id="quiz-status" class="quiz-status" role="status" tabindex="-1"></p>
@@ -113,7 +118,7 @@
           </section>
 
           <details id="lesson-transcript" class="transcript">
-            <summary>Расшифровка записи</summary>
+            <summary>Текст аудиозадания</summary>
             <div id="transcript-text" lang="en"></div>
           </details>
           <section id="listening-follow-up" class="listening-follow-up" aria-labelledby="follow-up-title" hidden>
@@ -124,7 +129,7 @@
               <p id="follow-up-example" lang="en"></p>
             </details>
             <a id="team-introduction" class="next-listening" href="../writing/writing.html?task=work-intro#task-title" hidden>Представиться команде в чате →</a>
-            <a id="next-listening" class="next-listening" hidden>Проверить себя на новой записи →</a>
+            <a id="next-listening" class="next-listening" hidden>Перейти к следующему аудиозаданию →</a>
           </section>
         </div>
       </div>

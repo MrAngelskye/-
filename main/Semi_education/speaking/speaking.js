@@ -27,6 +27,7 @@
   let remaining = 0;
   let deadline = 0;
   let timerInterval;
+  let timedPractice;
   let requestId = 0;
   let requesting = false;
   let capture;
@@ -94,6 +95,7 @@
   function resetTimer() {
     clearInterval(timerInterval);
     timerInterval = undefined;
+    timedPractice = undefined;
     remaining = scenario.seconds * 1000;
     timerToggle.textContent = "Запустить таймер";
     timerMessage.textContent = "";
@@ -111,6 +113,7 @@
       return;
     }
     if (!remaining) resetTimer();
+    timedPractice ??= window.StackPhraseActivity?.capture();
     deadline = performance.now() + remaining;
     timerInterval = setInterval(updateTime, 100);
     timerToggle.textContent = "Пауза";
@@ -120,7 +123,9 @@
   function updateRecordControls() {
     const busy = requesting || Boolean(capture);
     const focused = document.activeElement;
-    recordAnalyze.hidden = busy || !canRecord;
+    recordAnalyze.hidden = busy || !canRecord || !speakingFeedback.available;
+    byId("ai-privacy").hidden = !speakingFeedback.available;
+    recordStart.classList.toggle("secondary", speakingFeedback.available);
     recordAnalyze.disabled = !speakingFeedback.available;
     recordStart.hidden = busy;
     recordStart.disabled = !canRecord;
@@ -214,7 +219,7 @@
       "audio/wav": "wav",
       "audio/x-wav": "wav"
     }[mediaType] || "webm";
-    const current = {url: URL.createObjectURL(blob), extension, blob, mode: session.practiceMode};
+    const current = {url: URL.createObjectURL(blob), extension, blob, mode: session.practiceMode, practice: session.practice};
     const previous = saved?.current;
     recordings.set(session.scenarioId, {current, previous});
     showRecording();
@@ -273,7 +278,8 @@
         return;
       }
       const recorder = new MediaRecorder(stream);
-      const session = {recorder, stream, scenarioId: scenario.id, delivery, practiceMode, chunks: [], stopping: false};
+      const session = {recorder, stream, scenarioId: scenario.id, delivery, practiceMode, chunks: [], stopping: false,
+        practice: window.StackPhraseActivity?.capture()};
       recorder.addEventListener("dataavailable", event => {
         if (event.data.size) session.chunks.push(event.data);
       });
@@ -346,6 +352,11 @@
     const input = event.target;
     if (!input.matches("input[type=checkbox]")) return;
     progress[scenario.id][Number(input.dataset.index)] = input.checked;
+    const elapsed = scenario.seconds * 1000 - remaining;
+    if (input.checked && timedPractice && elapsed >= 5000 && byId("practice-mode").value === "answer") {
+      window.StackPhraseActivity?.record("speaking-practice", scenario.id, timedPractice);
+      timedPractice = undefined;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
       updateReviewMessage();

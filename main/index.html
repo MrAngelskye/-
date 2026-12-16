@@ -7,6 +7,9 @@
   <title>StackPhrase — английский для IT</title>
   <link rel="icon" type="image/svg+xml" href="assets/stackphrase.svg">
   <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="assets/study-calendar.css">
+  <script src="assets/study-activity.js" defer></script>
+  <script src="assets/study-calendar.js" defer></script>
   <script src="home.js" defer></script>
   <script src="assets/account.js" defer></script>
   <script src="assets/illustrations.js" defer></script>
@@ -78,6 +81,7 @@
         <a class="login-link" id="account-link" href="index_1.html">Войти</a>
         <span class="account-name" id="account-name" hidden></span>
         <button class="logout-button" id="logout-button" type="button" hidden>Выйти</button>
+        <span data-study-streak></span>
       </div>
     </header>
     <p class="account-status" id="account-status" role="status" hidden></p>
@@ -513,6 +517,10 @@
 
     <footer class="footer">
       <span>Черновики и отметки о заданиях сохраняются в этом браузере.</span>
+      <a href="terms.html">Соглашение</a>
+      <a href="terms.html#privacy">Конфиденциальность</a>
+      <a href="credits.html">Материалы и лицензии</a>
+      <a href="terms.html#contacts">Контакты</a>
       <a href="#content">К началу <span aria-hidden="true">↑</span></a>
     </footer>
   </div>

@@ -2,7 +2,6 @@
   "use strict";
 
   const STORAGE_KEY = "english.vocabulary.v1";
-  const AUTO_KEY = "english.vocabulary.auto-translate";
   const {cleanText, maxEntryLength: MAX_LENGTH, translate} = englishTranslation;
   const TRANSLATION_DELAY = 650;
   const STARTER_PHRASES = [
@@ -51,6 +50,7 @@
   let editingId = null;
   let editedWord = null;
   let returnDirection = null;
+  let hasReadingDraft = false;
   let deletedWord = null;
   let translationTimer;
   let translationController;
@@ -65,6 +65,11 @@
 
   function normalize(value) {
     return cleanText(value).normalize("NFKC").toLocaleLowerCase();
+  }
+
+  function recordWordActivity(kind, word, practice) {
+    const pair = [normalize(word.english), normalize(word.russian)];
+    window.StackPhraseActivity?.record(kind, JSON.stringify(pair), practice);
   }
 
   function showTranslationStatus(message, kind = "") {
@@ -278,10 +283,10 @@
   async function translateWord(force = false) {
     cancelTranslation();
     clearSuggestions();
-    const text = cleanText(sourceInput.value);
+    const text = sourceInput.value.trim();
     const language = sourceLanguage();
     if (!text || !language || text.length > MAX_LENGTH) return;
-    const key = language + ":" + normalize(text);
+    const key = language + ":" + text.split(/\r?\n/).map(normalize).join("\n");
     const targetLanguage = language === "en" ? "ru" : "en";
 
     if (!force) {
@@ -296,6 +301,13 @@
         translationInput.value = saved[0] || cached;
         showTranslationStatus(saved.length ? "Сохранённый вариант. Проверь значение в контексте."
           : "Вариант MyMemory. Проверь значение в контексте.");
+        updateButtons();
+        return;
+      }
+      const local = englishTranslation.lookup(text, language);
+      if (local) {
+        translationInput.value = local;
+        showTranslationStatus("Из тематической стопки. Перевод можно изменить.");
         updateButtons();
         return;
       }
@@ -433,6 +445,7 @@
   }
 
   function resetEditor() {
+    clearReadingDraft();
     cancelTranslation();
     clearSuggestions();
     editingId = null;
@@ -481,6 +494,7 @@
       revision: editedWord && samePair(editedWord, english, russian) ? editedWord.revision : newWordId()
     };
     const previous = editedWord;
+    const practice = window.StackPhraseActivity?.capture();
     saving = true;
     updateButtons();
     const saved = await changeWords(latest => {
@@ -502,6 +516,7 @@
       return;
     }
 
+    if (!previous) recordWordActivity("word-saved", word, practice);
     searchInput.value = "";
     renderWords();
     resetEditor();
@@ -515,6 +530,7 @@
     const word = words.find(saved => saved.id === id);
     if (!word) return;
 
+    clearReadingDraft();
     cancelTranslation();
     clearSuggestions();
     if (!returnDirection) returnDirection = direction.value;
@@ -582,25 +598,46 @@
     showListMessage("Слово возвращено.");
   }
 
-  async function addStarterWords() {
-    let added = 0;
+  async function addPhrases(phrases, skipKnownEnglish = false) {
+    const added = [];
+    const practice = window.StackPhraseActivity?.capture();
     const saved = await changeWords(latest => {
-      const newEntries = STARTER_PHRASES.filter(([english, russian]) =>
-        !latest.some(word => samePair(word, english, russian)))
-        .map(([english, russian, context]) => ({id: newWordId(), english, russian, context}));
-      added = newEntries.length;
-      return added ? [...newEntries, ...latest] : latest;
+      for (const [english, russian, context] of phrases) {
+        const exists = latest.some(word => skipKnownEnglish
+          ? normalize(word.english) === normalize(english)
+          : samePair(word, english, russian));
+        if (!exists) added.push({id: newWordId(), english, russian, context});
+      }
+      return added.length ? [...added, ...latest] : latest;
     });
-    if (!saved) return;
-    cards.refresh(added ? "Рабочие фразы добавлены." : "");
-    showListMessage(added ? "Рабочие фразы добавлены." : "Эти фразы уже есть в словаре.");
+    if (!saved) return null;
+    for (const word of added) recordWordActivity("word-saved", word, practice);
+    return added.length;
   }
 
-  try { autoTranslation.checked = localStorage.getItem(AUTO_KEY) === "on"; }
-  catch {}
+  async function addStarterWords() {
+    const count = await addPhrases(STARTER_PHRASES);
+    if (count === null) return;
+    cards.refresh(count ? "Рабочие фразы добавлены." : "");
+    showListMessage(count ? "Рабочие фразы добавлены." : "Эти фразы уже есть в словаре.");
+  }
+
+  async function saveDeckWord({english, russian, context}) {
+    const count = await addPhrases([[english, russian, context]], true);
+    if (count === null) return false;
+    if (count) {
+      if (searchInput.value) {
+        searchInput.value = "";
+        renderWords();
+      }
+      showListMessage("«" + english + "» добавлено из стопки.");
+      cards.refresh();
+    }
+    return true;
+  }
+
+  autoTranslation.checked = false;
   autoTranslation.addEventListener("change", () => {
-    try { localStorage.setItem(AUTO_KEY, autoTranslation.checked ? "on" : "off"); }
-    catch {}
     cancelTranslation();
     clearSuggestions();
     scheduleTranslation();
@@ -647,12 +684,40 @@
     const id = button.closest(".word-row").dataset.id;
     if (button.dataset.action === "reveal" && hideTranslations) {
       if (revealedWords.has(id)) revealedWords.delete(id);
-      else revealedWords.add(id);
+      else {
+        revealedWords.add(id);
+        const word = words.find(entry => entry.id === id);
+        if (word) recordWordActivity("card-reviewed", word);
+      }
       updateRowTranslation(button.closest(".word-row"));
     }
     if (button.dataset.action === "edit") editWord(id);
     if (button.dataset.action === "delete") deleteWord(id);
   });
+
+  function rememberReadingDraft() {
+    if (!hasReadingDraft) return;
+    const readingDraft = {
+      source: sourceInput.value,
+      translation: translationInput.value,
+      context: contextInput.value,
+      direction: direction.value
+    };
+    history.replaceState({
+      ...history.state,
+      readingLocation: returnToReading.hash.slice(1),
+      readingDraft
+    }, "", location.href.split("#")[0]);
+  }
+
+  function clearReadingDraft() {
+    if (!hasReadingDraft) return;
+    hasReadingDraft = false;
+    window.removeEventListener("beforeunload", rememberReadingDraft);
+    const state = {...history.state};
+    delete state.readingDraft;
+    history.replaceState(state, "");
+  }
 
   function prefillFromReading() {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -661,27 +726,85 @@
       returnToReading.href = "../reading/reading.html#" + locationInText;
       returnToReading.hidden = false;
     }
-    const english = cleanText(params.get("reading-en") || "");
-    const russian = cleanText(params.get("reading-ru") || "");
-    if (!english || !russian || english.length > MAX_LENGTH || russian.length > MAX_LENGTH
-        || !/[a-z]/i.test(english) || !/[а-яё]/i.test(russian)) return;
+    let draft = history.state?.readingDraft;
+    if (params.has("reading-en")) {
+      const source = cleanText(params.get("reading-en"));
+      const translation = cleanText(params.get("reading-ru") || "");
+      if (source.length > MAX_LENGTH || translation.length > MAX_LENGTH
+          || !/[a-z]/i.test(source) || !/[а-яё]/i.test(translation)) return;
+      draft = {
+        source, translation, direction: "en",
+        context: cleanText(params.get("context") || params.get("reading-context") || "").slice(0, 240)
+      };
+    }
+    if (!draft) return;
 
+    hasReadingDraft = true;
+    window.addEventListener("beforeunload", rememberReadingDraft);
     returnDirection = direction.value;
-    direction.value = "en";
-    sourceInput.value = english;
-    translationInput.value = russian;
-    contextInput.value = cleanText(params.get("context") || params.get("reading-context") || "").slice(0, 240);
+    direction.value = draft.direction;
+    sourceInput.value = draft.source;
+    translationInput.value = draft.translation;
+    contextInput.value = draft.context;
+    cancelButton.hidden = false;
     trackSource();
     showTranslationStatus("Из Reading. Проверь перевод и добавь запись в словарь.");
     sourceInput.focus();
-    history.replaceState({...history.state, readingLocation: returnToReading.hash.slice(1)}, "", location.href.split("#")[0]);
+    rememberReadingDraft();
   }
 
-  const cards = createVocabularyCards({
-    getWords: () => words,
-    removeWord,
-    restoreWord,
-    focusEditor: () => sourceInput.focus()
+  window.addEventListener("pagehide", rememberReadingDraft);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) rememberReadingDraft();
+  });
+  form.addEventListener("change", rememberReadingDraft);
+
+  const getWords = () => words;
+  const cards = createVocabularyCards({getWords, removeWord, restoreWord, recordWordActivity});
+  const decks = createVocabularyDecks({getWords, normalize, saveDeckWord, wordCountLabel});
+  const tabs = [...document.querySelectorAll(".vocabulary-tabs [role=tab]")];
+
+  function selectTab(active, focus = false) {
+    cards.pause();
+    decks.cancelDrag();
+    for (const tab of tabs) {
+      const selected = tab === active;
+      document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    }
+    if (active.id === "cards-tab") cards.refresh();
+    if (active.id === "decks-tab") decks.refresh();
+    if (!location.hash || location.hash === "#decks") {
+      const hash = active.id === "decks-tab" ? "#decks" : "";
+      if (hash !== location.hash) history.replaceState(history.state, "", location.href.split("#")[0] + hash);
+    }
+    if (focus) active.focus();
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", event => {
+      const next = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      selectTab(tabs[next], true);
+    });
+  });
+  for (const button of document.querySelectorAll("[data-open-decks]")) {
+    button.addEventListener("click", () => selectTab(document.getElementById("decks-tab"), true));
+  }
+  document.getElementById("cards-add-word").addEventListener("click", () => {
+    selectTab(document.getElementById("dictionary-tab"));
+    sourceInput.focus();
+  });
+  document.getElementById("deck-next").addEventListener("click", () => {
+    selectTab(document.getElementById("cards-tab"), true);
   });
 
   window.addEventListener("storage", event => {
@@ -699,11 +822,13 @@
     }
     renderWords();
     cards.refresh();
+    decks.refresh();
     updateButtons();
   });
 
   renderWords();
   prefillFromReading();
+  if (location.hash === "#decks" && !hasReadingDraft) selectTab(document.getElementById("decks-tab"));
   updateDirection();
   updateButtons();
 })();
